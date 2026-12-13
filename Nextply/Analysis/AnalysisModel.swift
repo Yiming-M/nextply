@@ -37,6 +37,12 @@ final class AnalysisModel {
 
     var position: Position { game.position }
 
+    /// The result once the game is over, otherwise the engine's latest score.
+    var evaluation: Evaluation? {
+        if let outcome = game.status.outcome { return .result(outcome) }
+        return analysis?.lines.first.map { .score($0.score) }
+    }
+
     /// The move to show: the engine's final choice, or its current first line while searching.
     var suggestedMove: Move? {
         analysis?.bestMove ?? analysis?.lines.first?.moves.first

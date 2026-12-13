@@ -141,8 +141,16 @@ private struct BoardPane: View {
             lastMove: tracker?.moves.last,
             arrow: model.session.suggestedMove,
             bottom: tracker?.orientation.bottomColor ?? .white,
-            score: model.session.shownAnalysis?.lines.first?.score
+            evaluation: evaluation
         )
+    }
+
+    /// The result once the game is over, otherwise the engine's evaluation on either side's turn.
+    private var evaluation: Evaluation? {
+        if case .ended(let status) = model.session.displayedStatus, let outcome = status.outcome {
+            return .result(outcome)
+        }
+        return model.session.evaluation.map(Evaluation.score)
     }
 
 #if DEBUG

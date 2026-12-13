@@ -97,6 +97,33 @@ struct LiveSessionTests {
         #expect(engine.cancelled.count == 1)
         session.captureStopped()
     }
+
+    /// Yiming, playing Black, saw an empty evaluation bar: the bar had a score only on the user's turn,
+    /// once the suggestion was decided. Now it has one on both sides' turns, and keeps the previous
+    /// position's while the next one is searched.
+    @Test func evaluatesOnBothTurnsPlayingBlack() async throws {
+        let page = try await TestBoardPage(flipped: true)
+        let engine = ScriptedEngine()
+        let session = LiveSession(engine: engine, lineCount: 1)
+
+        // The start with Black at the bottom: White (Oscar) to move. An evaluation, but no suggestion.
+        session.receive(try await page.image(at: 0), region: Self.region)
+        _ = try await Self.wait { session.evaluation != nil }
+        #expect(session.playerColor == .black)
+        #expect(session.suggestedMove == nil)
+        #expect(session.evaluation == ScriptedEngine.score(afterPlies: 0))
+
+        // 1. e4: the user's turn. The bar never goes empty on the way to the new evaluation.
+        session.receive(try await page.image(at: page.plies[0].end + 100), region: Self.region)
+        var empty = 0
+        _ = try await Self.wait {
+            if session.evaluation == nil { empty += 1 }
+            return session.suggestedMove != nil
+        }
+        #expect(empty == 0)
+        #expect(session.evaluation == ScriptedEngine.score(afterPlies: 1))
+        session.captureStopped()
+    }
 }
 
 /// The suggestion on the user's turn holds still: decided once per position, and
@@ -199,7 +226,8 @@ extension ArasanEngineTests {
 }
 
 /// A stand-in engine for tests: answers every request, after `delay`, with the
-/// position's first legal move, and records requests and cancellations.
+/// position's first legal move and a score that depends on the plies played, and
+/// records requests and cancellations.
 final class ScriptedEngine: ChessEngine {
     private let delay: Duration
     private let state = Mutex<(requests: [EnginePosition], cancelled: [EnginePosition])>(([], []))
@@ -210,6 +238,11 @@ final class ScriptedEngine: ChessEngine {
 
     var requests: [EnginePosition] { state.withLock { $0.requests } }
     var cancelled: [EnginePosition] { state.withLock { $0.cancelled } }
+
+    /// The score it reports, different for each ply so a test can tell which position it is for.
+    static func score(afterPlies plies: Int) -> UCIWhiteScore {
+        .centipawns(-10 * plies)
+    }
 
     func analyse(_ position: EnginePosition, limit: SearchLimit, lineCount: Int) -> AsyncThrowingStream<AnalysisUpdate, any Error> {
         state.withLock { $0.requests.append(position) }
@@ -222,7 +255,7 @@ final class ScriptedEngine: ChessEngine {
                 return
             }
             let move = Game(position: position.current).legalMoves.first!
-            let line = AnalysisLine(rank: 1, depth: 1, score: .centipawns(0), moves: [move])
+            let line = AnalysisLine(rank: 1, depth: 1, score: Self.score(afterPlies: position.moves.count), moves: [move])
             continuation.yield(AnalysisUpdate(lines: [line], bestMove: move, elapsed: delay))
             continuation.finish()
         }

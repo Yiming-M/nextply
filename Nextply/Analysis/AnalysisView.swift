@@ -14,7 +14,7 @@ struct AnalysisView: View {
                     lastMove: model.moves.last,
                     arrow: model.suggestedMove,
                     bottom: model.bottom,
-                    score: model.analysis?.lines.first?.score,
+                    evaluation: model.evaluation,
                     onMove: model.play
                 )
                 HStack {

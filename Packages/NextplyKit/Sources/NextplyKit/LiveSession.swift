@@ -1,11 +1,13 @@
 import ChessCore
+import ChessUCI
 import CoreGraphics
 import Observation
 
 /// Live tracking of one game from board images: calibration from the starting
 /// position, recognition and the move tracker, and engine analysis of the
-/// tracked game on the user's turn while the tracker is synchronised. The
-/// suggestion is decided once per position (see `thinkingTime`) and does not change.
+/// tracked game while the tracker is synchronised: on both sides' turns for the
+/// evaluation, and on the user's turn also for the suggestion. The analysis is
+/// decided once per position (see `thinkingTime`) and does not change.
 ///
 /// Images are processed one at a time off the main actor, newest first. When no
 /// new image arrives, the latest observation is interpreted again once the
@@ -49,7 +51,9 @@ public final class LiveSession {
     /// The decided analysis, for the tracker revision `searchRevision`: set once, `thinkingTime` after
     /// the search started (or when the engine finished, if sooner), and always with a `bestMove`.
     public private(set) var analysis: AnalysisUpdate?
-    /// Whether the engine is thinking and the suggestion is not decided yet.
+    /// The score of the latest decided analysis of this game; kept while the next position is searched.
+    private var decidedScore: UCIWhiteScore?
+    /// Whether the engine is thinking and the analysis is not decided yet.
     public private(set) var isSearching = false
     public private(set) var engineError: EngineProblem?
 
@@ -107,11 +111,11 @@ public final class LiveSession {
         return tracker.position.state.turn == playerColor
     }
 
-    /// How long the engine thinks on the user's turn before the suggestion is decided: the engine's
-    /// best line at that moment, or its final choice if it finishes sooner, becomes the suggestion for
-    /// the position, and the search stops. Until then the suggestion is nil ("thinking"); afterwards it
-    /// stays until the position changes. If the engine has no line yet (it is still starting), its first
-    /// line decides.
+    /// How long the engine thinks on a position before its analysis is decided: the engine's best line
+    /// at that moment, or its final choice if it finishes sooner, becomes the analysis of the position
+    /// (on the user's turn the suggestion, on Oscar's only the evaluation), and the search stops. Until
+    /// then the suggestion is nil ("thinking"); afterwards it stays until the position changes. If the
+    /// engine has no line yet (it is still starting), its first line decides.
     ///
     /// Why 0.8 s: on the positions of Yiming's two recorded games, Arasan's first move kept changing
     /// between nearly equal moves until it finished, which with a 1 s budget took 1.0 to 3.3 s, so a
@@ -137,6 +141,13 @@ public final class LiveSession {
     /// The suggested move, once decided.
     public var suggestedMove: Move? {
         shownAnalysis?.bestMove
+    }
+
+    /// The evaluation of the game for the evaluation bar, from White's side, on both sides' turns:
+    /// the decided score of the confirmed position, or, while that is being searched, of the position
+    /// before it. Nil while the board is not confirmed and once the game has ended.
+    public var evaluation: UCIWhiteScore? {
+        displayedStatus == .synchronised ? decidedScore : nil
     }
 
     /// The board as currently recognised, as a FEN for the user to check and
@@ -270,6 +281,7 @@ public final class LiveSession {
             tracker = updated
             if change == .newGame {
                 newGameNotice = "New game seen: tracking restarted from the starting position."
+                decidedScore = nil
             } else if case .committed = change {
                 newGameNotice = nil
             }
@@ -313,6 +325,7 @@ public final class LiveSession {
         newGameNotice = nil
         calibrationFailure = nil
         imageError = nil
+        decidedScore = nil
         stopSearch()
         updateAnalysis()
         if reusingImage, let image = calibrationImage {
@@ -344,6 +357,7 @@ public final class LiveSession {
         generation += 1
         pending = nil
         newGameNotice = nil
+        decidedScore = nil
         tracker!.reset(to: position)
         if let latestObservation {
             // The board on screen is interpreted against the new position once it has been still.
@@ -377,7 +391,8 @@ public final class LiveSession {
         if let searchRevision, searchRevision != tracker?.revision {
             stopSearch()
         }
-        if isSuggesting, searchRevision == nil, let tracker {
+        // Both sides' turns are searched, for the evaluation; the suggestion shows only on the user's turn.
+        if displayedStatus == .synchronised, searchRevision == nil, let tracker {
             startSearch(for: tracker)
         }
     }
@@ -429,6 +444,7 @@ public final class LiveSession {
         isSearching = false
         if let update = pendingAnalysis, let first = update.lines.first?.moves.first {
             analysis = AnalysisUpdate(lines: update.lines, bestMove: update.bestMove ?? first, elapsed: update.elapsed)
+            decidedScore = update.lines.first?.score
         }
         pendingAnalysis = nil
         search?.cancel()

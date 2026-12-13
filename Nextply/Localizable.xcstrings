@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ wins": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@胜"
+          }
+        }
+      }
+    },
     "%lld frames saved to %@": {
       "localizations": {
         "zh-Hans": {
@@ -585,6 +595,26 @@
         }
       }
     },
+    "Evaluation: %@ (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "局势：%1$@（%2$@）"
+          }
+        }
+      }
+    },
+    "Evaluation: not available yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "局势：暂无评估"
+          }
+        }
+      }
+    },
     "FEN": {
       "shouldTranslate": false
     },
@@ -690,6 +720,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新识别棋子"
+          }
+        }
+      }
+    },
+    "Light is White, dark is Black. The larger part shows who is ahead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅色代表白方，深色代表黑方；占比更大的一方领先。"
           }
         }
       }
@@ -925,6 +965,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "从开局重来"
+          }
+        }
+      }
+    },
+    "Result: %@ (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结果：%1$@（%2$@）"
           }
         }
       }
