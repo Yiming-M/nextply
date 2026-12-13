@@ -2,12 +2,15 @@ import ChessCore
 import SwiftUI
 
 /// The chessboard as Nextply draws it: muted squares that follow the light or
-/// dark appearance, small coordinates inside the edge squares, a soft tint on the
-/// last move and on a king in check, and the suggested move as an arrow.
+/// dark appearance, coordinates outside the board on all four sides, a soft tint
+/// on the last move and on a king in check, and the suggested move as an arrow.
 ///
 /// With `onMove`, the side to move can play by clicking or dragging; only legal
 /// moves are reported, and a promotion asks for the piece first.
 struct BoardView: View {
+    /// The margin on each side of the squares that holds the coordinates.
+    static let gutter: CGFloat = 16
+
     let position: Position
     var lastMove: Move?
     /// The move to show as an arrow.
@@ -24,7 +27,7 @@ struct BoardView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
+            let side = max(0, min(geometry.size.width, geometry.size.height) - 2 * Self.gutter)
             let size = side / 8
             let palette = BoardPalette(colorScheme)
             let targets = selected.map { from in legalMoves.filter { $0.from == from }.map(\.to) } ?? []
@@ -38,10 +41,6 @@ struct BoardView: View {
                         .position(center(of: placed.id, size: size))
                         .opacity(dragged?.from == placed.id ? 0 : 1)
                 }
-                Canvas { context, _ in
-                    drawCoordinates(in: &context, size: size, palette: palette)
-                }
-                .allowsHitTesting(false)
                 if let arrow {
                     MoveArrow(points: arrowPoints(arrow, size: size), width: size * 0.17)
                         .fill(palette.arrow.opacity(0.8))
@@ -72,6 +71,8 @@ struct BoardView: View {
                     .strokeBorder(palette.edge, lineWidth: 1)
             }
             .shadow(color: .black.opacity(0.16), radius: 10, y: 3)
+            .padding(Self.gutter)
+            .overlay { coordinates(size: size) }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .onChange(of: position) {
@@ -137,22 +138,27 @@ struct BoardView: View {
         }
     }
 
-    /// Ranks in the top-left corner of the left-hand squares, files in the bottom-right corner of the bottom ones.
-    private func drawCoordinates(in context: inout GraphicsContext, size: CGFloat, palette: BoardPalette) {
-        let font = Font.system(size: max(8, size * 0.15), weight: .semibold, design: .rounded)
-        let inset = size * 0.07
-        for row in 0..<8 {
-            let rank = bottom == .white ? 8 - row : row + 1
-            let color = (row % 2 == 0) ? palette.labelOnLight : palette.labelOnDark
-            context.draw(Text(verbatim: "\(rank)").font(font).foregroundStyle(color),
-                         at: CGPoint(x: inset, y: CGFloat(row) * size + inset * 0.6), anchor: .topLeading)
+    /// Ranks left and right of the squares and files above and below, each centred
+    /// on its row or column in the gutter, as the board is turned.
+    private func coordinates(size: CGFloat) -> some View {
+        let gutter = Self.gutter, far = gutter + 8 * size + gutter / 2
+        return ZStack(alignment: .topLeading) {
+            ForEach(0..<8, id: \.self) { index in
+                let rank = bottom == .white ? 8 - index : index + 1
+                let file = String(Array("abcdefgh")[bottom == .white ? index : 7 - index])
+                let middle = gutter + (CGFloat(index) + 0.5) * size
+                ForEach([gutter / 2, far], id: \.self) { x in
+                    Text(verbatim: "\(rank)").position(x: x, y: middle)
+                }
+                ForEach([gutter / 2, far], id: \.self) { y in
+                    Text(verbatim: file).position(x: middle, y: y)
+                }
+            }
         }
-        for column in 0..<8 {
-            let file = bottom == .white ? column : 7 - column
-            let color = (column % 2 == 1) ? palette.labelOnLight : palette.labelOnDark
-            context.draw(Text(verbatim: String(Array("abcdefgh")[file])).font(font).foregroundStyle(color),
-                         at: CGPoint(x: CGFloat(column + 1) * size - inset, y: 8 * size - inset * 0.5), anchor: .bottomTrailing)
-        }
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(.secondary)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// The arrow's path: straight, or an L for a knight's move (the longer leg first).
@@ -334,8 +340,6 @@ private struct MoveArrow: Shape {
 private struct BoardPalette {
     let light: Color
     let dark: Color
-    let labelOnLight: Color
-    let labelOnDark: Color
     let lastMove: Color
     let check: Color
     /// The suggestion arrow, and the selected square.
@@ -348,8 +352,6 @@ private struct BoardPalette {
         if colorScheme == .dark {
             light = Color(red: 0.604, green: 0.643, blue: 0.694)
             dark = Color(red: 0.424, green: 0.471, blue: 0.537)
-            labelOnLight = Color(red: 0.333, green: 0.373, blue: 0.431)
-            labelOnDark = Color(red: 0.776, green: 0.804, blue: 0.839)
             lastMove = Color(red: 0.55, green: 0.74, blue: 1.0).opacity(0.42)
             check = Color(red: 0.95, green: 0.33, blue: 0.29).opacity(0.85)
             arrow = Color(red: 0.24, green: 0.78, blue: 0.54)
@@ -358,8 +360,6 @@ private struct BoardPalette {
         } else {
             light = Color(red: 0.894, green: 0.910, blue: 0.929)
             dark = Color(red: 0.659, green: 0.702, blue: 0.757)
-            labelOnLight = Color(red: 0.490, green: 0.533, blue: 0.592)
-            labelOnDark = Color(red: 0.937, green: 0.945, blue: 0.957)
             lastMove = Color(red: 0.42, green: 0.64, blue: 0.98).opacity(0.38)
             check = Color(red: 0.91, green: 0.27, blue: 0.24).opacity(0.75)
             arrow = Color(red: 0.12, green: 0.62, blue: 0.42)

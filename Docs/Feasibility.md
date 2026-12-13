@@ -265,6 +265,10 @@ Yiming asked for the interface text to be polished and to lose its machine-trans
 
 Checks: the 118 strings the compiler extracts match the catalogue exactly, every string has both languages with the same placeholders, and the built app's `en.lproj` holds the 10 English changes. All 62 tests in 11 suites pass; the Debug app builds without warnings.
 
+### Coordinates outside the board
+
+Yiming found the coordinates easier to read outside the board: inside the edge squares the file letters ran into the pieces on the first rank. The board now keeps a 16 pt margin on every side, with the files below and above and the ranks left and right, each centred on its column or row, at 11 pt in the secondary label colour, turned with the board when Yiming plays Black. The squares, pieces, arrow, drag and promotion picker stay in the inner square; the evaluation bar is as tall as the squares, with the rank labels between it and the board. Both tabs use it. Checked in background screenshots at 960×955 (Black at the bottom) and at the smallest window, 700×560 (the Live tab dark, the Analysis tab light): nothing is clipped and the bar lines up with the squares.
+
 ### Not verified
 
 - A live game in the app with this build: the steady suggestion and the selected piece are verified on the recordings and the test page only. The capture needs the system picker, which only Yiming can operate.

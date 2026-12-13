@@ -2,8 +2,9 @@ import ChessCore
 import ChessUCI
 import SwiftUI
 
-/// A board with the evaluation bar beside it, both the board's height. The bar's
-/// place is kept when there is no evaluation, so the board never changes size.
+/// A board with the evaluation bar beside it, the bar as tall as the squares (the
+/// board's coordinates sit between them). The bar's place is kept when there is
+/// no evaluation, so the board never changes size.
 struct BoardWithEvaluation: View {
     let position: Position
     var lastMove: Move?
@@ -14,10 +15,10 @@ struct BoardWithEvaluation: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let side = max(0, min(geometry.size.width - EvaluationBar.width - 8, geometry.size.height))
-            HStack(spacing: 8) {
+            let side = max(0, min(geometry.size.width - EvaluationBar.width, geometry.size.height))
+            HStack(spacing: 0) {
                 EvaluationBar(score: score, whiteAtBottom: bottom == .white)
-                    .frame(width: EvaluationBar.width, height: side)
+                    .frame(width: EvaluationBar.width, height: max(0, side - 2 * BoardView.gutter))
                 BoardView(position: position, lastMove: lastMove, arrow: arrow, bottom: bottom, onMove: onMove)
                     .frame(width: side, height: side)
             }
