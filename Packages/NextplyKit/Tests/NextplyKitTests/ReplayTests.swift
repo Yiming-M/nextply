@@ -148,7 +148,7 @@ struct Replay {
                 tracker = MoveTracker(orientation: found.orientation, settings: settings)
                 calibratedAtFrame = number
                 orientation = found.orientation
-                events.append("frame \(number): calibrated, squares \(found.squares), separation \(found.separation), closest \(SquareLabel.name(found.closestLabels.0)) / \(SquareLabel.name(found.closestLabels.1))")
+                events.append("frame \(number): calibrated, squares \(found.squares), reference luminance \(found.reference), separation \(found.separation), closest \(SquareLabel.name(found.closestLabels.0)) / \(SquareLabel.name(found.closestLabels.1))")
             } catch {
                 if events.count < 5 { events.append("frame \(number): not calibrated: \(error)") }
                 return

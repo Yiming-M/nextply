@@ -84,16 +84,12 @@ public enum BoardImageError: Error, Equatable, CustomStringConvertible {
 
 /// Background-free features of the 64 cells of one board image.
 ///
-/// The squares are scaled to 8×8 cells of 32 pixels. In each cell, the square's
-/// own background colour is estimated from a ring inside the cell, and every
-/// pixel is weighted by how far its colour is from that background. A cell's
-/// feature is, on a 12×12 grid, the pixels' darkness (1 − luminance) times that
-/// weight. Plain and highlighted squares therefore both give (close to) zero,
-/// and a piece looks about the same on every square colour: its pixels that are
-/// as light as a light square count as background on that square, but their
-/// darkness is close to zero anyway. (Duolingo's white pieces have pure white
-/// parts, which a feature based on the weight alone would see only on the grey
-/// and the highlighted squares.)
+/// The squares are scaled to 8×8 cells of 32 pixels. A cell's feature is a
+/// 12×12 grid of its pixels' luminance relative to the board's plain squares,
+/// weighted by how far each pixel's colour is from the square's own background
+/// (see `cellFeatures`). Plain and highlighted squares therefore give (close
+/// to) zero, and a piece looks about the same on every square colour, in both
+/// of Duolingo's themes.
 struct BoardFeatures: Sendable {
     static let cellPixels = 32
     /// Pixels left out at each edge of a cell, which removes coordinate labels
@@ -113,28 +109,37 @@ struct BoardFeatures: Sendable {
     /// Per cell: mean luminance (0 to 1) of the foreground, weighted by the foreground weight.
     let foregroundLuminance: [Float]
 
-    /// - Parameter squares: where the 8×8 squares are, as fractions of the image (origin at the top left).
-    init(image: CGImage, squares: CGRect) throws {
+    /// Per cell: the luminance (0 to 1) of the square's background.
+    let backgroundLuminance: [Float]
+
+    /// - Parameters:
+    ///   - squares: where the 8×8 squares are, as fractions of the image (origin at the top left).
+    ///   - reference: the luminance (0 to 1) of the board's plain squares; see `cellFeatures`.
+    init(image: CGImage, squares: CGRect, reference: Float) throws {
         let side = 8 * Self.cellPixels
         let pixels = try Self.render(image, squares: squares, width: side, height: side)
         var cells: [[Float]] = []
         var coverage: [Float] = []
         var luminance: [Float] = []
+        var background: [Float] = []
         cells.reserveCapacity(64)
         for row in 0..<8 {
             for column in 0..<8 {
-                let cell = Self.cellFeatures(pixels, side: side, x0: column * Self.cellPixels, y0: row * Self.cellPixels)
+                let cell = Self.cellFeatures(pixels, side: side, x0: column * Self.cellPixels, y0: row * Self.cellPixels, reference: reference)
                 cells.append(cell.features)
                 coverage.append(cell.coverage)
                 luminance.append(cell.luminance)
+                background.append(cell.background)
             }
         }
         self.cells = cells
         self.coverage = coverage
         self.foregroundLuminance = luminance
+        self.backgroundLuminance = background
     }
 
-    /// The `squares` part of the image scaled to `width`×`height` RGBX pixels, row 0 at the top.
+    /// The `squares` part of the image scaled to `width`×`height` RGBA pixels, row 0 at the
+    /// top; alpha is 0 where `squares` reaches outside the image.
     static func render(_ image: CGImage, squares: CGRect, width: Int, height: Int) throws -> [UInt8] {
         guard image.width >= 64, image.height >= 64 else {
             throw BoardImageError.imageTooSmall(width: image.width, height: image.height)
@@ -152,7 +157,8 @@ struct BoardFeatures: Sendable {
                 bitsPerComponent: 8,
                 bytesPerRow: width * 4,
                 space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+                // Alpha marks the pixels outside the image (0), where a region cuts into the board.
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ) else { return false }
             context.interpolationQuality = .high
             // Core Graphics puts the origin at the bottom left; `squares` has it at the top left.
@@ -288,44 +294,55 @@ struct BoardFeatures: Sendable {
         return values[lower] * (1 - fraction) + values[upper] * fraction
     }
 
+    /// One cell's features. Each pixel counts by how far its luminance is from
+    /// `reference`, the luminance of the board's plain squares, times how far its
+    /// colour is from this square's own background (estimated from a ring inside
+    /// the cell). A piece's pixels that look like a square are then near zero
+    /// whether or not they are taken for background: the pure white parts of the
+    /// light theme's white pieces, the dark fill of the dark theme's black pieces.
+    /// Pixels outside the image (a region cutting into the board) count as background.
     private static func cellFeatures(
-        _ pixels: [UInt8], side: Int, x0: Int, y0: Int
-    ) -> (features: [Float], coverage: Float, luminance: Float) {
+        _ pixels: [UInt8], side: Int, x0: Int, y0: Int, reference: Float
+    ) -> (features: [Float], coverage: Float, luminance: Float, background: Float) {
         let lo = x0 + inset, hi = x0 + cellPixels - inset - 1
         let top = y0 + inset, bottom = y0 + cellPixels - inset - 1
-        func pixel(_ x: Int, _ y: Int) -> (Float, Float, Float) {
+        func pixel(_ x: Int, _ y: Int) -> (Float, Float, Float)? {
             let offset = (y * side + x) * 4
+            guard pixels[offset + 3] >= 250 else { return nil }
             return (Float(pixels[offset]), Float(pixels[offset + 1]), Float(pixels[offset + 2]))
         }
         // Background: per-channel median of the ring along the window's border.
         var reds: [Float] = [], greens: [Float] = [], blues: [Float] = []
         for y in top...bottom {
             for x in lo...hi where y == top || y == bottom || x == lo || x == hi {
-                let (r, g, b) = pixel(x, y)
+                guard let (r, g, b) = pixel(x, y) else { continue }
                 reds.append(r); greens.append(g); blues.append(b)
             }
         }
+        var features = [Float](repeating: 0, count: cellLength)
+        // A cell entirely outside the image shows nothing.
+        guard !reds.isEmpty else { return (features, 0, 0, reference) }
         func median(_ values: [Float]) -> Float { values.sorted()[values.count / 2] }
         let background = (median(reds), median(greens), median(blues))
 
-        var features = [Float](repeating: 0, count: cellLength)
         var weightSum: Float = 0, luminanceSum: Float = 0
         let range = foregroundDistance - backgroundDistance
         for y in top...bottom {
             for x in lo...hi {
-                let (r, g, b) = pixel(x, y)
+                guard let (r, g, b) = pixel(x, y) else { continue }
                 let dr = r - background.0, dg = g - background.1, db = b - background.2
                 let distance = (dr * dr + dg * dg + db * db).squareRoot()
                 let weight = min(max((distance - backgroundDistance) / range, 0), 1)
                 guard weight > 0 else { continue }
                 let luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-                features[((y - top) / 2) * grid + (x - lo) / 2] += weight * (1 - luminance) / 4
+                features[((y - top) / 2) * grid + (x - lo) / 2] += weight * (luminance - reference) / 4
                 weightSum += weight
                 luminanceSum += weight * luminance
             }
         }
         let windowPixels = Float((cellPixels - 2 * inset) * (cellPixels - 2 * inset))
-        return (features, weightSum / windowPixels, weightSum > 0 ? luminanceSum / weightSum : 0)
+        let backgroundLuminance = (0.299 * background.0 + 0.587 * background.1 + 0.114 * background.2) / 255
+        return (features, weightSum / windowPixels, weightSum > 0 ? luminanceSum / weightSum : 0, backgroundLuminance)
     }
 }
 
@@ -404,6 +421,8 @@ public struct BoardObservation: Sendable, Equatable {
 public struct BoardCalibration: Sendable {
     /// Where the 8×8 squares are in the board image, as fractions of its size (origin at the top left).
     public let squares: CGRect
+    /// The luminance (0 to 1) of the board's plain squares, which the features are measured from.
+    public let reference: Float
     public let orientation: BoardOrientation
     /// Distance between the two most similar templates with different labels; observation costs are in this unit.
     public let separation: Float
@@ -445,7 +464,8 @@ public struct BoardCalibration: Sendable {
     ///   which side's pieces are brighter.
     public init(startingPosition image: CGImage, orientation: BoardOrientation? = nil) throws {
         let squares = try BoardFeatures.findSquares(in: image)
-        let features = try BoardFeatures(image: image, squares: squares)
+        // Occupancy and brightness do not depend on the reference luminance.
+        let features = try BoardFeatures(image: image, squares: squares, reference: 0)
         let outerRows = [0, 1, 6, 7]
         let outer = outerRows.flatMap { row in (0..<8).map { row * 8 + $0 } }
         let middle = (2...5).flatMap { row in (0..<8).map { row * 8 + $0 } }
@@ -495,48 +515,71 @@ public struct BoardCalibration: Sendable {
             let (row, column) = (cell / 8, cell % 8)
             groups["0-\((row + column) % 2)", default: (0, [], true)].cells.append(cell)
         }
-        var examples: [Example] = []
-        for key in groups.keys.sorted() {
-            let group = groups[key]!
-            var grid = [Float](repeating: 0, count: BoardFeatures.cellLength)
-            for cell in group.cells {
-                vDSP.add(grid, features.cells[cell], result: &grid)
-            }
-            vDSP.multiply(1 / Float(group.cells.count), grid, result: &grid)
-            examples.append(Example(label: group.label, windows: Self.shiftedWindows(grid)))
-        }
-        let labels = Set(examples.map(\.label))
-        guard labels.count == SquareLabel.count else {
+        guard Set(groups.values.map(\.label)).count == SquareLabel.count else {
             // Every label appears at least twice in the starting position except the kings and queens,
             // which cannot have moved, so this only fails on a broken image.
             throw CalibrationError.notStartingPosition(
                 occupiedMiddleSquares: occupiedMiddle.count, emptyOuterSquares: emptyOuter.count)
         }
 
-        var separation = Float.infinity
-        var closest = (0, 0)
-        for first in examples {
-            for second in examples where second.label != first.label {
-                let distance = Self.distance(first.windows[Self.centre], second)
-                if distance < separation {
-                    separation = distance
-                    closest = (min(first.label, second.label), max(first.label, second.label))
-                }
+        // The reference luminance: the light squares', the dark squares' or their mean, whichever
+        // keeps the templates of different labels furthest apart. (On Duolingo the two square
+        // colours are close in both themes, so the three hardly differ.)
+        func squareLuminance(_ parity: Int) -> Float {
+            let cells = middle.filter { ($0 / 8 + $0 % 8) % 2 == parity }
+            return cells.map { features.backgroundLuminance[$0] }.reduce(0, +) / Float(cells.count)
+        }
+        let light = squareLuminance(0), dark = squareLuminance(1)
+        var best: (reference: Float, examples: [Example], separation: Float, closest: (Int, Int))?
+        for reference in [light, dark, (light + dark) / 2] {
+            let referenced = try BoardFeatures(image: image, squares: squares, reference: reference)
+            let templates = Self.templates(referenced, groups: Array(groups.values))
+            if templates.separation > best?.separation ?? -1 {
+                best = (reference, templates.examples, templates.separation, templates.closest)
             }
         }
+        let (reference, examples, separation, closest) = best!
         guard separation >= 0.002 else {
             throw CalibrationError.templatesTooSimilar(SquareLabel.name(closest.0), SquareLabel.name(closest.1))
         }
         self.squares = squares
+        self.reference = reference
         self.orientation = resolved
         self.separation = separation
         self.closestLabels = closest
         self.examples = examples
     }
 
+    /// One template per group of cells (averaged), and the distance between the two closest templates with different labels.
+    private static func templates(
+        _ features: BoardFeatures, groups: [(label: Int, cells: [Int], average: Bool)]
+    ) -> (examples: [Example], separation: Float, closest: (Int, Int)) {
+        var examples: [Example] = []
+        for group in groups.sorted(by: { ($0.label, $0.cells[0]) < ($1.label, $1.cells[0]) }) {
+            var grid = [Float](repeating: 0, count: BoardFeatures.cellLength)
+            for cell in group.cells {
+                vDSP.add(grid, features.cells[cell], result: &grid)
+            }
+            vDSP.multiply(1 / Float(group.cells.count), grid, result: &grid)
+            examples.append(Example(label: group.label, windows: shiftedWindows(grid)))
+        }
+        var separation = Float.infinity
+        var closest = (0, 0)
+        for first in examples {
+            for second in examples where second.label != first.label {
+                let distance = Self.distance(first.windows[centre], second)
+                if distance < separation {
+                    separation = distance
+                    closest = (min(first.label, second.label), max(first.label, second.label))
+                }
+            }
+        }
+        return (examples, separation, closest)
+    }
+
     /// Costs for every cell and label of a board image.
     public func observe(_ image: CGImage) throws -> BoardObservation {
-        let features = try BoardFeatures(image: image, squares: squares)
+        let features = try BoardFeatures(image: image, squares: squares, reference: reference)
         var costs = [Float](repeating: .infinity, count: 64 * SquareLabel.count)
         for cell in 0..<64 {
             let window = Self.window(features.cells[cell], dx: 0, dy: 0)

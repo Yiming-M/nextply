@@ -6,10 +6,13 @@
   It replays one short game in a loop. The game has en passant, a promotion
   with capture (with an on-screen promotion picker, as on Duolingo), castling
   on both sides and a check. Each move slides for 250 ms, the last move's
-  squares are highlighted, and captures show a short ring effect.
+  squares are highlighted, captures show a short ring effect, and a king in
+  check is drawn with cracks (as Duolingo does).
 
   Open it in a browser:   open -g -a Safari Fixtures/TestBoard/board.html
   Black at the bottom:    add ?flip=1 to the URL
+  Dark theme:             add ?theme=dark (dark squares, light-outlined black
+                          pieces, a brown highlight, like Duolingo's dark theme)
 
   Tests drive it without a timer: window.nextply.render(t) draws the page as it
   looks t milliseconds into the replay (see NextplyKit's TestBoardTests).
@@ -32,6 +35,18 @@
   .ring { position: absolute; width: 84px; height: 84px; border-radius: 50%; border: 5px solid rgba(90, 190, 60, 0.7); box-sizing: border-box; }
   .picker { position: absolute; width: 64px; height: 256px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
   .picker .piece { position: relative; }
+  .crack { position: absolute; width: 64px; height: 64px; pointer-events: none; }
+  .crack::before, .crack::after { content: ""; position: absolute; left: 20px; width: 26px; height: 2px; background: #2a2a2a; }
+  .crack::before { top: 30px; transform: rotate(35deg); }
+  .crack::after { top: 40px; transform: rotate(-25deg); }
+  body.dark-theme { background: #131f24; color: #ddd; }
+  .dark-theme #board { border-color: #37464f; }
+  .dark-theme .light { background: #2b3a42; }
+  .dark-theme .dark { background: #1d2a30; }
+  .dark-theme .last::after { background: rgba(170, 120, 60, 0.45); }
+  .dark-theme .white { color: #d2dde5; -webkit-text-stroke: 1.5px #11181c; }
+  .dark-theme .black { color: #3b4a54; -webkit-text-stroke: 1.5px #a9bac6; }
+  .dark-theme .crack::before, .dark-theme .crack::after { background: #11181c; }
 </style>
 </head>
 <body>
@@ -50,6 +65,7 @@
     ["g1h1", "Kh1"], ["g6e4", "Qe4"],
   ];
   const flipped = new URLSearchParams(location.search).get("flip") === "1";
+  if (new URLSearchParams(location.search).get("theme") === "dark") document.body.classList.add("dark-theme");
   const slide = 250, picker = 900, hold = 1250, firstHold = 1500, lastHold = 3000, ring = 500;
 
   const at = (s) => [8 - Number(s[1]), s.charCodeAt(0) - 97]; // [row from rank 8, column from file a]
@@ -156,6 +172,19 @@
       el.appendChild(pieceElement(board[r][c], sc * 64, sr * 64));
     }
     for (const [letter, x, y] of moving) el.appendChild(pieceElement(letter, x, y));
+    if (last && !sliding && last.san.endsWith("+")) {
+      // The king of the side to move is in check: draw it cracked.
+      const king = done % 2 === 0 ? "K" : "k";
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (board[r][c] !== king) continue;
+        const [sr, sc] = screen(r, c);
+        const d = document.createElement("div");
+        d.className = "crack";
+        d.style.left = sc * 64 + "px";
+        d.style.top = sr * 64 + "px";
+        el.appendChild(d);
+      }
+    }
 
     if (pickerAt) {
       // Four choices in a column from the promotion square towards the middle of the board.

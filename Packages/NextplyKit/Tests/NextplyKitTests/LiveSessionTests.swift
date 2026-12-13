@@ -52,10 +52,14 @@ struct LiveSessionTests {
         #expect(engine.requests.last?.moves.map(\.description) == ["e2e4", "d7d5"])
         #expect(session.suggestedMove == afterD5.legalMoves.first)
 
-        // A board change hides the suggestion until the board is confirmed again.
+        // A board that starts changing keeps the suggestion briefly (the confirmed position is the same),
+        // so it does not flicker; a board that then stays unexplained hides it.
         session.receive(try await page.image(at: page.plies[2].start + 100), region: Self.region)
         _ = try await Self.wait { session.tracker?.status == .waitingForStableFrame }
-        #expect(session.suggestedMove == nil)
+        #expect(session.displayedStatus == .synchronised)
+        #expect(session.suggestedMove == afterD5.legalMoves.first)
+        _ = try await Self.wait(upTo: .seconds(2)) { session.suggestedMove == nil }
+        #expect(session.displayedStatus != .synchronised)
 
         // Playing Black instead: the suggestion follows the setting.
         session.receive(try await page.image(at: page.plies[1].end + 100), region: Self.region)

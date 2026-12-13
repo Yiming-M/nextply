@@ -102,8 +102,15 @@ public struct MoveTracker: Sendable {
         guard isSettled else {
             if let gameEnd {
                 status = gameEnd
+            } else if evidence.shows(position.board, settings) {
+                status = .synchronised
             } else {
-                status = evidence.shows(position.board, settings) ? .synchronised : .waitingForStableFrame
+                // A board that is still changing does not undo a finding about the last still board:
+                // lost and ambiguous stay until a still board says otherwise, so the status does not flicker.
+                switch status {
+                case .lost, .ambiguous: break
+                default: status = .waitingForStableFrame
+                }
             }
             return .none
         }

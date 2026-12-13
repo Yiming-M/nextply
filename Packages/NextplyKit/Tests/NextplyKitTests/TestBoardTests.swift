@@ -44,6 +44,23 @@ struct TestBoardTests {
         #expect(replay.squaresWrong == 0)
     }
 
+    /// The same game in a dark theme like Duolingo's: dark squares, light-outlined
+    /// black pieces, a brown last-move highlight, and the king drawn cracked in check.
+    @Test func tracksTheWholeGameInTheDarkTheme() async throws {
+        let page = try await TestBoardPage(flipped: false, dark: true)
+        var replay = Replay()
+        let times = Array(stride(from: 0, through: page.duration - 100, by: 100))
+        for (index, time) in times.enumerated() {
+            try replay.feed(try await page.image(at: time), number: index + 1, milliseconds: time, nextMilliseconds: time + 100)
+        }
+        print(replay.summary)
+        #expect(replay.calibratedAtFrame == 1)
+        #expect(replay.orientation == .whiteAtBottom)
+        #expect(replay.tracker?.moves.map(\.description) == page.game)
+        #expect(replay.tracker?.status == .synchronised)
+        #expect(replay.squaresWrong == 0)
+    }
+
     /// Frames only after every second ply (as if Oscar answered before the board
     /// was seen still): every pair must be recovered by the two-ply search.
     @Test func recoversPairsOfPliesBetweenFrames() async throws {
@@ -83,12 +100,14 @@ final class TestBoardPage: NSObject, WKNavigationDelegate {
     /// The board's squares in view points.
     private(set) var squaresInPoints = CGRect.zero
 
-    init(flipped: Bool) async throws {
+    init(flipped: Bool, dark: Bool = false) async throws {
         var root = URL(filePath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
         let file = root.appending(path: "Fixtures/TestBoard/board.html")
         var components = URLComponents(url: file, resolvingAgainstBaseURL: false)!
-        components.queryItems = [URLQueryItem(name: "still", value: "1")] + (flipped ? [URLQueryItem(name: "flip", value: "1")] : [])
+        components.queryItems = [URLQueryItem(name: "still", value: "1")]
+            + (flipped ? [URLQueryItem(name: "flip", value: "1")] : [])
+            + (dark ? [URLQueryItem(name: "theme", value: "dark")] : [])
         super.init()
         view.navigationDelegate = self
         try await withCheckedThrowingContinuation { continuation in

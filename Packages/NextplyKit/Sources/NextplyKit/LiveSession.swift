@@ -56,6 +56,9 @@ public final class LiveSession {
     private let searchLimit: SearchLimit
     private let lineCount: Int
     private var search: Task<Void, Never>?
+    /// When the tracker was last synchronised, and at which revision; for `displayedStatus`.
+    private var synchronisedAt: (revision: Int, instant: ContinuousClock.Instant)?
+    private var holdExpiry: Task<Void, Never>?
     /// The tracker revision the current search and `analysis` belong to.
     private var searchRevision: Int?
 
@@ -98,9 +101,19 @@ public final class LiveSession {
 
     /// Whether a suggestion belongs on screen: synchronised, and the user's turn.
     public var isSuggesting: Bool {
-        guard let tracker, tracker.status == .synchronised, let playerColor else { return false }
+        guard let tracker, displayedStatus == .synchronised, let playerColor else { return false }
         return tracker.position.state.turn == playerColor
     }
+
+    /// How long a board that starts changing right after it was synchronised still shows as synchronised.
+    public static let statusHold: Duration = .seconds(1)
+
+    /// The tracker's status as shown. When the board starts changing (a piece
+    /// picked up, a hover, an animation) right after it was synchronised, it
+    /// still shows as synchronised for up to `statusHold`, so the status and the
+    /// suggestion do not flicker. The confirmed position is the same during the
+    /// hold; a committed move, or any other status, shows at once.
+    public private(set) var displayedStatus: MoveTracker.Status?
 
     /// The analysis to show: only for the tracked position, and only while `isSuggesting`.
     public var shownAnalysis: AnalysisUpdate? {
@@ -332,7 +345,37 @@ public final class LiveSession {
 
     // MARK: Analysis
 
+    private func updateDisplayedStatus() {
+        holdExpiry?.cancel()
+        holdExpiry = nil
+        guard let tracker else {
+            displayedStatus = nil
+            synchronisedAt = nil
+            return
+        }
+        let now = ContinuousClock.now
+        if tracker.status == .synchronised {
+            synchronisedAt = (tracker.revision, now)
+        }
+        if tracker.status == .waitingForStableFrame, let synchronisedAt, synchronisedAt.revision == tracker.revision,
+           now - synchronisedAt.instant < Self.statusHold {
+            displayedStatus = .synchronised
+            let remaining = Self.statusHold - (now - synchronisedAt.instant)
+            holdExpiry = Task {
+                do {
+                    try await Task.sleep(for: remaining)
+                } catch {
+                    return
+                }
+                updateAnalysis()
+            }
+        } else {
+            displayedStatus = tracker.status
+        }
+    }
+
     private func updateAnalysis() {
+        updateDisplayedStatus()
         if let searchRevision, searchRevision != tracker?.revision {
             stopSearch()
         }

@@ -269,6 +269,34 @@ struct MoveTrackerTests {
         #expect(san(tracker) == "3. Bb5")
     }
 
+    @Test func lostRecoversByItselfAndDoesNotFlickerMeanwhile() throws {
+        var tracker = MoveTracker(orientation: .whiteAtBottom)
+        tracker.observe(observation(Position.standard.board), at: .seconds(0))
+        // Something covers e2 and e4 (both unclear) and stays: lost.
+        let covered = observation(Position.standard.board, unclear: [
+            "e2": ([nil], 1.5), "e4": ([nil], 1.5),
+        ])
+        tracker.observe(covered, at: .seconds(1))
+        tracker.observe(covered, at: .seconds(1.5))
+        guard case .lost = tracker.status else {
+            Issue.record("expected lost, got \(tracker.status)")
+            return
+        }
+        // While the board changes, the status stays lost rather than alternating with waiting.
+        var changing = Position.standard.board
+        changing["g1"] = nil
+        tracker.observe(observation(changing), at: .seconds(2))
+        guard case .lost = tracker.status else {
+            Issue.record("expected lost while changing, got \(tracker.status)")
+            return
+        }
+        // A later still board that is a legal continuation is committed.
+        let afterE4 = observation(try board(.standard, after: ["e2e4"]))
+        tracker.observe(afterE4, at: .seconds(3))
+        #expect(tracker.observe(afterE4, at: .seconds(3.5)) == .committed(try moves(["e2e4"])))
+        #expect(tracker.status == .synchronised)
+    }
+
     @Test func aNewGameRestartsTracking() throws {
         var tracker = MoveTracker(orientation: .whiteAtBottom)
         var time = 0.0

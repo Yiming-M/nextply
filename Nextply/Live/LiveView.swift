@@ -51,7 +51,7 @@ struct LiveView: View {
             }
             .disabled(capture.state != .capturing)
             Spacer()
-            Text(captureStatus).font(.callout).foregroundStyle(.secondary)
+            Text(captureStatus).font(.callout).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
         }
     }
 
@@ -89,11 +89,16 @@ struct LiveView: View {
     }
 
     @ViewBuilder private var trackedBoard: some View {
+        // The evaluation bar's place is kept when there is no evaluation, so the board never changes size.
         HStack(spacing: 8) {
-            if let score = model.session.shownAnalysis?.lines.first?.score {
-                ChessEvaluationBar(evaluation: score.evaluation, whiteSide: model.board.perspective == .white ? .bottom : .top, showsLabel: false)
-                    .frame(width: 16)
+            Group {
+                if let score = model.session.shownAnalysis?.lines.first?.score {
+                    ChessEvaluationBar(evaluation: score.evaluation, whiteSide: model.board.perspective == .white ? .bottom : .top, showsLabel: false)
+                } else {
+                    Color.clear
+                }
             }
+            .frame(width: 16)
             ChessBoardView(model: model.board)
                 .aspectRatio(1, contentMode: .fit)
         }
@@ -114,26 +119,14 @@ private struct LivePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             TrackingStatus(model: model)
+            // The suggestion and the lines keep their size whether or not there is a suggestion,
+            // so nothing below them moves when the status changes.
             if model.session.tracker != nil {
                 GroupBox("Suggestion") {
-                    suggestion.frame(maxWidth: .infinity, alignment: .leading)
+                    suggestion.frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128, alignment: .topLeading)
                 }
-                if let lines = model.session.shownAnalysis?.lines, !lines.isEmpty, let position = model.session.tracker?.position {
-                    GroupBox("Top lines (scores from White's side)") {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(lines, id: \.rank) { line in
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(AnalysisText.score(line.score))
-                                        .font(.system(.body, design: .monospaced))
-                                        .frame(width: 96, alignment: .leading)
-                                    Text(AnalysisText.line(Array(line.moves.prefix(8)), from: position))
-                                        .font(.callout)
-                                        .lineLimit(2)
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                GroupBox("Top lines (scores from White's side)") {
+                    lines.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 GroupBox("Moves seen") {
                     history.frame(maxWidth: .infinity, alignment: .leading)
@@ -152,6 +145,31 @@ private struct LivePanel: View {
                 RecorderControls(capture: model.capture).frame(maxWidth: .infinity, alignment: .leading)
             }
 #endif
+        }
+    }
+
+    private var lines: some View {
+        let shown = model.session.shownAnalysis?.lines ?? []
+        let position = model.session.tracker?.position
+        return VStack(alignment: .leading, spacing: 6) {
+            ForEach(0..<3, id: \.self) { index in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if index < shown.count, let position {
+                        Text(AnalysisText.score(shown[index].score))
+                            .font(.system(.body, design: .monospaced))
+                            .frame(width: 96, alignment: .leading)
+                        Text(AnalysisText.line(Array(shown[index].moves.prefix(8)), from: position))
+                            .font(.callout)
+                            .lineLimit(2, reservesSpace: true)
+                    } else {
+                        Text("–")
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(.tertiary)
+                            .frame(width: 96, alignment: .leading)
+                        Text(" ").font(.callout).lineLimit(2, reservesSpace: true)
+                    }
+                }
+            }
         }
     }
 
@@ -190,8 +208,8 @@ private struct LivePanel: View {
     }
 
     private var noSuggestionReason: String {
-        guard let tracker = model.session.tracker else { return "" }
-        switch tracker.status {
+        guard let status = model.session.displayedStatus else { return "" }
+        switch status {
         case .synchronised:
             return "Oscar to move. No suggestion until it is your turn."
         case .ended:
@@ -274,18 +292,42 @@ private struct TrackingStatus: View {
 
     var body: some View {
         let (title, detail, color) = text
+        // Fixed size: four lines of detail and two of notice are always reserved.
         VStack(alignment: .leading, spacing: 4) {
             Label(title, systemImage: "circle.fill")
                 .labelStyle(StatusLabelStyle(color: color))
                 .font(.headline)
-            if let detail {
-                Text(detail).font(.callout).foregroundStyle(.secondary)
-            }
-            if let notice = model.session.newGameNotice {
-                Text(notice).font(.callout)
-            }
+            Text(detail ?? " ")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(4, reservesSpace: true)
+                .help(help ?? detail ?? "")
+            Text(notice ?? " ")
+                .font(.callout)
+                .foregroundStyle(.orange)
+                .lineLimit(2, reservesSpace: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A new game, or a region that cuts off part of the board.
+    private var notice: String? {
+        if let notice = model.session.newGameNotice {
+            return notice
+        }
+        if let squares = model.session.calibration?.squares {
+            // More than a twentieth of a square outside the box on any side.
+            let tolerance = 0.05 / 8
+            if squares.minX < -tolerance || squares.minY < -tolerance || squares.maxX > 1 + tolerance || squares.maxY > 1 + tolerance {
+                return "The box cuts off part of the board. If pieces at its edge are misread, drag the box again around the whole board."
+            }
+        }
+        return nil
+    }
+
+    /// The full details behind a shortened status.
+    private var help: String? {
+        model.session.tracker == nil ? model.session.calibrationFailure?.message : nil
     }
 
     private var text: (String, String?, Color) {
@@ -305,15 +347,15 @@ private struct TrackingStatus: View {
             }
             let advice = switch failure.problem {
             case .squaresNotFound:
-                "Nextply cannot find the 8×8 squares. It finds them, and learns the pieces, only while the board shows the starting position (or White's first move). If it does, drag the box again around the whole board; a margin around it is fine. If a game is already under way, start a new game against Oscar."
+                "Cannot find the 8×8 squares. They are found at the starting position (or after White's first move): if the board shows it, drag the box again around the whole board; otherwise start a new game."
             case .notStartingPosition:
-                "The board is not at the starting position. Nextply learns the pieces at the start of a game (or right after White's first move): start a new game against Oscar."
+                "The board is not at the starting position. Nextply learns the pieces at the start of a game (or after White's first move): start a new game against Oscar."
             case .notABoard:
-                "The marked box does not look like the chessboard. Drag the box again around the whole board; a margin around it is fine."
+                "The box does not look like the chessboard. Drag it again around the whole board; a margin around it is fine."
             }
-            return ("Not calibrated", advice + " (\(failure.message))", .orange)
+            return ("Not calibrated", advice, .orange)
         }
-        switch tracker.status {
+        switch model.session.displayedStatus ?? tracker.status {
         case .synchronised:
             let side = tracker.position.state.turn == model.session.playerColor ? "your move" : "Oscar's move"
             return ("Synchronised", "Board matches the tracked game: \(side).", .green)
