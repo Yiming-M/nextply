@@ -198,6 +198,14 @@ Results (`swift test`, Debug), per-square accuracy on stable frames:
 
 New tests: `DarkThemeTests` (from the position after 4. e3, the recorded frame after 4... Bb4+ commits exactly that move, and the last frame stays synchronised; it fails with the previous recogniser), the test page in a dark theme with a cracked king in check (`?theme=dark`, all 20 plies, no wrong square), and a tracker test that Lost holds while the board changes and recovers on a later legal still board.
 
+### Dark theme with a loose box, Black at the bottom (live attempt, not recorded)
+
+With build `a4a1969`, Duolingo in the dark theme and Yiming playing Black, the Live tab stayed at "Not calibrated: cannot find the 8×8 squares". A capture of the Safari window at that moment (after 1. e4) is kept locally as `Fixtures/Recorded/window-2026-12-13T16-42-dark/window.png` (not in git). Yiming's box was x 412–1463, y 693–1765 in source pixels, around squares at x 435–1451, y 709–1725; the dark theme's board frame is about as light as the light squares and 25 pixels deep at the bottom.
+
+Cause: the rows were placed by the light–dark alternation along all eight rows, but in the dark theme the pieces (luminance about 200) are far brighter than the squares (48 and 28), so in the piece rows the alternation was dominated by the pieces themselves (king and queen do not cancel, the moved pawn leaves a gap) and White's two rows even came out with the wrong sign; the weakest row scored 0.4 and the board was rejected. Now only the four middle rows, empty at the start, are used: each of their 32 cells is compared with the level halfway between the two kinds of square, and the placement is scored by the medians per row and per column (one odd cell, such as White's first move on its highlight, cannot sway a median; a row or column off the board scores about 0). A placement also has to show the starting layout: the middle rows flat (at most two cells not) and the two pawn rows textured. The rows take the columns' square size and only their origin is refined.
+
+Results: Yiming's box, the exact squares, a tenth of the board loose on every side, a box with more of the avatar, and a box cutting slightly into the board all calibrate, Black at the bottom, with every edge within 1.5 % of a square of the hand measurement, and the tracker reads 1. e4 (`DarkThemeTests`). Replays are unchanged: 60 plies (99.869 %), 57 plies (99.415 %), the dark game's 8 plies (100 %); the loose-region tests stay within 0.008 of a square.
+
 ### Not verified
 
 - A live game in the app with this build. Yiming's live game with the stage-2 build never calibrated because of the loose selection; the fix is verified on that game's recording, not yet live. The capture needs the system picker, which only Yiming can operate.

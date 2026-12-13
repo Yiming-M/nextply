@@ -183,10 +183,14 @@ struct BoardFeatures: Sendable {
     /// The columns come from the edges between squares in a band across the
     /// middle of the region, which lies in the empty middle rows however the
     /// region is placed. That fixes the square size and the columns' phase but
-    /// not which eight columns are the board. For each choice, the rows are found
-    /// from the light–dark alternation along each row (identical pieces, such as
-    /// a row of pawns, cancel out in it); the choice whose weakest row alternates
-    /// most clearly wins, since a column or row off the board does not alternate.
+    /// not which eight columns are the board. For each choice, the rows are placed
+    /// where the 32 cells of the four middle rows (empty at the start) alternate
+    /// light and dark most clearly, measured by the weakest of the rows' and the
+    /// columns' medians (`checkerScore`). A row or column off the board (page,
+    /// frame, avatar) does not alternate, so a misplaced choice scores near zero,
+    /// while one odd cell (White's first move, its highlight) cannot sway a median.
+    /// Only the middle rows are used: the other rows' pieces can be far brighter
+    /// or darker than the squares (Duolingo's dark theme) and swamp them.
     ///
     /// - Returns: the squares' rectangle as fractions of the image, origin at the top left.
     static func findSquares(in image: CGImage) throws -> CGRect {
@@ -224,33 +228,39 @@ struct BoardFeatures: Sendable {
         let slack = 0.5 * size
         let sharpColumnEdges = image.horizontalEdges(rows: band)
 
-        // Which eight columns, and then the rows.
-        var best: (x: Float, y: Float, rowSize: Float, weakest: Float)?
+        // Which eight columns and rows: the placement where the middle rows' cells alternate most
+        // clearly. Scores are half the light–dark contrast in luminance (0 to 255), as far as the
+        // weakest row or column of the middle rows shows it.
+        var best: (x: Float, y: Float, score: Float)?
         var origin = bestColumns.phase
         while origin - size >= -slack { origin -= size }
         while origin + 8 * size <= Float(width) + slack {
-            if let rows = image.fitRows(columnsFrom: origin, size: size), rows.weakest > (best?.weakest ?? 0) {
-                best = (origin, rows.origin, rows.size, rows.weakest)
+            if let rows = image.fitRows(columnsFrom: origin, size: size), rows.score > best?.score ?? 0 {
+                best = (origin, rows.origin, rows.score)
             }
             origin += size
         }
-        guard let best else { throw BoardImageError.squaresNotFound }
-        // A real board's rows alternate clearly; light and dark squares on Duolingo differ by about 14 in luminance.
-        guard best.weakest >= 2 else { throw BoardImageError.squaresNotFound }
-        // All seven inner column edges cross the empty middle rows.
+        // Duolingo's light and dark squares differ by about 14 (light theme) and 20 (dark theme) in luminance.
+        guard let best, best.score >= 1.5 else { throw BoardImageError.squaresNotFound }
+        // All seven inner column edges cross the empty middle rows. Squares are square, so the rows
+        // take the columns' size and only their origin is refined, on the edges between the middle rows.
         let columns = refineLattice(sharpColumnEdges, origin: best.x, size: size, lines: 1...7)
+        let alternation = image.alternation(columnsFrom: columns.origin, size: columns.size)
+        var rowEdges = [Float](repeating: 0, count: height - 1)
+        for y in 0..<(height - 1) { rowEdges[y] = abs(alternation[y + 1] - alternation[y]) }
+        let centres = edgeCentres(rowEdges, origin: best.y, size: columns.size, lines: 3...5)
+        let rowOrigin = centres.isEmpty ? best.y : centres.map { $0.position - $0.k * columns.size }.reduce(0, +) / Float(centres.count)
         return CGRect(
-            x: CGFloat(columns.origin / Float(width)), y: CGFloat(best.y / Float(height)),
-            width: CGFloat(8 * columns.size / Float(width)), height: CGFloat(8 * best.rowSize / Float(height))
+            x: CGFloat(columns.origin / Float(width)), y: CGFloat(rowOrigin / Float(height)),
+            width: CGFloat(8 * columns.size / Float(width)), height: CGFloat(8 * columns.size / Float(height))
         )
     }
 
-    /// Moves each line `origin + k × size` (k in `lines`) onto the centre of the
-    /// strongest edge within a quarter of a square, and fits the lattice to those
-    /// centres by least squares, for sub-pixel precision.
+    /// The centre of the strongest edge within a quarter of a square of each line
+    /// `origin + k × size` (k in `lines`), as (k, position).
     ///
     /// - Parameter edges: an edge profile; index i is the edge at coordinate i + 1.
-    static func refineLattice(_ edges: [Float], origin: Float, size: Float, lines: ClosedRange<Int>) -> (origin: Float, size: Float) {
+    static func edgeCentres(_ edges: [Float], origin: Float, size: Float, lines: ClosedRange<Int>) -> [(k: Float, position: Float)] {
         var points: [(k: Float, position: Float)] = []
         for line in lines {
             let predicted = origin + Float(line) * size - 1
@@ -265,6 +275,14 @@ struct BoardFeatures: Sendable {
             guard weight > 0 else { continue }
             points.append((Float(line), sum / weight + 1))
         }
+        return points
+    }
+
+    /// Moves each line `origin + k × size` (k in `lines`) onto its edge's centre
+    /// (`edgeCentres`) and fits the lattice to those centres by least squares, for
+    /// sub-pixel precision.
+    static func refineLattice(_ edges: [Float], origin: Float, size: Float, lines: ClosedRange<Int>) -> (origin: Float, size: Float) {
+        let points = edgeCentres(edges, origin: origin, size: size, lines: lines)
         guard points.count >= 3 else { return (origin, size) }
         let n = Float(points.count)
         let meanK = points.map(\.k).reduce(0, +) / n, meanP = points.map(\.position).reduce(0, +) / n
@@ -630,6 +648,29 @@ struct LuminanceImage {
     let height: Int
     /// Row-major, row 0 at the top.
     let values: [Float]
+    /// Summed-area tables of the values and of their squares, (width + 1) × (height + 1), for cell means and spreads.
+    private let integral: [Double]
+    private let integralOfSquares: [Double]
+
+    init(width: Int, height: Int, values: [Float]) {
+        self.width = width
+        self.height = height
+        self.values = values
+        var integral = [Double](repeating: 0, count: (width + 1) * (height + 1))
+        var squares = integral
+        for y in 0..<height {
+            var row: Double = 0, rowOfSquares: Double = 0
+            for x in 0..<width {
+                let value = Double(values[y * width + x])
+                row += value
+                rowOfSquares += value * value
+                integral[(y + 1) * (width + 1) + x + 1] = integral[y * (width + 1) + x + 1] + row
+                squares[(y + 1) * (width + 1) + x + 1] = squares[y * (width + 1) + x + 1] + rowOfSquares
+            }
+        }
+        self.integral = integral
+        self.integralOfSquares = squares
+    }
 
     /// `|L(x + 1) − L(x)|` summed over `rows`, at index x (the edge at coordinate x + 1).
     func horizontalEdges(rows: Range<Int>) -> [Float] {
@@ -642,74 +683,123 @@ struct LuminanceImage {
         return edges
     }
 
-    /// Fits the rows, given eight columns starting at `columnsFrom`, `size` wide.
+    /// Mean and standard deviation of the luminance of the middle 60 % of the square at
+    /// `row`, `column` of the lattice; nil outside the image.
+    private func cell(row: Int, column: Int, left: Float, top: Float, size: Float) -> (mean: Float, spread: Float)? {
+        let x0 = Int((left + (Float(column) + 0.2) * size).rounded()), x1 = Int((left + (Float(column) + 0.8) * size).rounded())
+        let y0 = Int((top + (Float(row) + 0.2) * size).rounded()), y1 = Int((top + (Float(row) + 0.8) * size).rounded())
+        guard x0 >= 0, y0 >= 0, x1 <= width, y1 <= height, x1 > x0, y1 > y0 else { return nil }
+        let stride = width + 1
+        func total(_ table: [Double]) -> Double {
+            table[y1 * stride + x1] - table[y0 * stride + x1] - table[y1 * stride + x0] + table[y0 * stride + x0]
+        }
+        let count = Double((x1 - x0) * (y1 - y0))
+        let mean = total(integral) / count
+        let variance = max(0, total(integralOfSquares) / count - mean * mean)
+        return (Float(mean), Float(variance.squareRoot()))
+    }
+
+    /// Whether the lattice matches the starting position's layout: the four middle
+    /// rows flat (empty squares; at most two cells not, for White's first move and its
+    /// highlight) and rows 1 and 6 textured (pawns; at least six cells each). This
+    /// pins the rows, which alternation alone does not where a row of pawns still
+    /// alternates light and dark.
+    func hasStartingLayout(left: Float, top: Float, size: Float) -> Bool {
+        /// A standard deviation above this (luminance, 0 to 255) means a piece, not a plain square.
+        let textured: Float = 8
+        var busyMiddle = 0
+        for row in 2...5 {
+            for column in 0..<8 {
+                guard let cell = cell(row: row, column: column, left: left, top: top, size: size) else { return false }
+                if cell.spread > textured { busyMiddle += 1 }
+            }
+        }
+        guard busyMiddle <= 2 else { return false }
+        for row in [1, 6] {
+            var pieces = 0
+            for column in 0..<8 {
+                guard let cell = cell(row: row, column: column, left: left, top: top, size: size) else { return false }
+                if cell.spread > textured { pieces += 1 }
+            }
+            guard pieces >= 6 else { return false }
+        }
+        return true
+    }
+
+    /// How clearly the 32 cells of the four middle rows of the lattice alternate light and dark.
     ///
-    /// Along each pixel row the columns' centres (the middle 60 %) alternate
-    /// light and dark on the board, so their alternating sum `alternation(y)` is
-    /// large with a sign that flips from one row of squares to the next, and
-    /// about 0 off the board. The rows are placed where the weakest of the eight
-    /// rows of squares has the largest consistent alternation, then moved onto
-    /// the sign changes of `alternation`, the edges between rows.
-    ///
-    /// - Returns: nil when a column lies outside the image.
-    func fitRows(columnsFrom left: Float, size: Float) -> (origin: Float, size: Float, weakest: Float)? {
+    /// Each cell's luminance relative to the level halfway between the two kinds of
+    /// square, with the sign flipped on every other cell, is half the light–dark
+    /// contrast on a board. The score averages the weakest of the eight columns'
+    /// and the four rows' medians of those values with their mean: low when a row
+    /// or column is off the board, and not swayed by one odd cell. Nil when a cell
+    /// lies outside the image.
+    func checkerScore(left: Float, top: Float, size: Float) -> Float? {
+        var cells: [Float] = []
+        cells.reserveCapacity(32)
+        for row in 2...5 {
+            for column in 0..<8 {
+                guard let cell = cell(row: row, column: column, left: left, top: top, size: size) else { return nil }
+                cells.append(cell.mean)
+            }
+        }
+        func median(_ values: [Float]) -> Float {
+            let sorted = values.sorted()
+            let middle = sorted.count / 2
+            return sorted.count % 2 == 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+        }
+        // Halfway between the two kinds of squares, each taken as the median of its 16 cells.
+        let even = cells.indices.filter { ($0 / 8 + $0 % 8) % 2 == 0 }.map { cells[$0] }
+        let odd = cells.indices.filter { ($0 / 8 + $0 % 8) % 2 == 1 }.map { cells[$0] }
+        let level = (median(even) + median(odd)) / 2
+        var signed = cells.enumerated().map { index, value in
+            ((index / 8 + index % 8) % 2 == 0 ? 1 : -1) * (value - level)
+        }
+        // Which squares are the light ones is not known: take the sign that makes the board positive.
+        if median(signed) < 0 {
+            signed = signed.map { -$0 }
+        }
+        let medians = (0..<4).map { row in median(Array(signed[(row * 8)..<(row * 8 + 8)])) }
+            + (0..<8).map { column in median((0..<4).map { signed[$0 * 8 + column] }) }
+        // The weakest median decides; the average breaks ties, so a placement a row off (where a
+        // row of pawns still alternates a little) loses to the one whose rows are all clear.
+        return (medians.min()! + medians.reduce(0, +) / Float(medians.count)) / 2
+    }
+
+    /// Places the rows, given eight columns starting at `columnsFrom`, `size` wide:
+    /// where `checkerScore` is highest among the placements with the starting
+    /// layout. Nil when no placement has it.
+    func fitRows(columnsFrom left: Float, size: Float) -> (origin: Float, score: Float)? {
+        var best: (origin: Float, score: Float)?
+        let slack = 0.5 * size
+        for origin in stride(from: -slack, through: Float(height) - 8 * size + slack, by: 0.5) {
+            guard hasStartingLayout(left: left, top: origin, size: size),
+                  let score = checkerScore(left: left, top: origin, size: size) else { continue }
+            if score > best?.score ?? -.infinity {
+                best = (origin, score)
+            }
+        }
+        return best
+    }
+
+    /// Along each pixel row, the alternating sum of the eight columns' middles (60 %):
+    /// its sign flips at every edge between rows of squares.
+    func alternation(columnsFrom left: Float, size: Float) -> [Float] {
         var ranges: [Range<Int>] = []
         for column in 0..<8 {
             let centre = left + (Float(column) + 0.5) * size
             let lower = max(0, Int((centre - 0.3 * size).rounded())), upper = min(width, Int((centre + 0.3 * size).rounded()))
-            guard upper - lower >= 2 else { return nil }
-            ranges.append(lower..<upper)
+            ranges.append(lower..<max(lower, upper))
         }
-        var alternation = [Float](repeating: 0, count: height)
-        for y in 0..<height {
+        return (0..<height).map { y in
             var sum: Float = 0
-            for (column, range) in ranges.enumerated() {
+            for (column, range) in ranges.enumerated() where !range.isEmpty {
                 var mean: Float = 0
                 for x in range { mean += values[y * width + x] }
                 mean /= Float(range.count)
                 sum += column % 2 == 0 ? mean : -mean
             }
-            alternation[y] = sum
+            return sum
         }
-        var prefix = [Float](repeating: 0, count: height + 1)
-        for y in 0..<height { prefix[y + 1] = prefix[y] + alternation[y] }
-        func mean(_ from: Float, _ to: Float) -> Float? {
-            let lower = Int(from.rounded()), upper = Int(to.rounded())
-            guard lower >= 0, upper <= height, upper > lower else { return nil }
-            return (prefix[upper] - prefix[lower]) / Float(upper - lower)
-        }
-
-        // Which eight rows: the weakest row's alternation, with one sign for the whole board.
-        var coarse = (origin: Float(0), size: size, weakest: -Float.infinity)
-        for rowSize in stride(from: size * 0.97, through: size * 1.03, by: 0.25) {
-            let slack = 0.5 * rowSize
-            for origin in stride(from: -slack, through: Float(height) - 8 * rowSize + slack, by: 1) {
-                var low = Float.infinity, high = -Float.infinity
-                var complete = true
-                for row in 0..<8 {
-                    let top = origin + Float(row) * rowSize
-                    guard let value = mean(top + 0.2 * rowSize, top + 0.8 * rowSize) else {
-                        complete = false
-                        break
-                    }
-                    let signed = row % 2 == 0 ? value : -value
-                    low = min(low, signed)
-                    high = max(high, signed)
-                }
-                guard complete else { continue }
-                let weakest = max(low, -high)
-                if weakest > coarse.weakest {
-                    coarse = (origin, rowSize, weakest)
-                }
-            }
-        }
-        guard coarse.weakest > -Float.infinity else { return nil }
-
-        // Then onto the edges between the rows next to the empty middle rows (the back ranks' pieces do
-        // not cancel out in `alternation`, so the first and last inner edges are left out).
-        var edges = [Float](repeating: 0, count: height - 1)
-        for y in 0..<(height - 1) { edges[y] = abs(alternation[y + 1] - alternation[y]) }
-        let fine = BoardFeatures.refineLattice(edges, origin: coarse.origin, size: coarse.size, lines: 2...6)
-        return (fine.origin, fine.size, coarse.weakest)
     }
 }

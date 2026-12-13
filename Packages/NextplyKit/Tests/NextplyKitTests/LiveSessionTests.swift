@@ -71,8 +71,9 @@ struct LiveSessionTests {
 
     @Test func dropsAnalysisOfAnEarlierPosition() async throws {
         let page = try await TestBoardPage(flipped: false)
-        // The engine answers only after 1.5 s, by which time the position has changed.
-        let engine = ScriptedEngine(delay: .milliseconds(1500))
+        // The engine answers only after 4 s, by which time the position has changed (even when
+        // the machine is busy with other tests).
+        let engine = ScriptedEngine(delay: .seconds(4))
         let session = LiveSession(engine: engine, searchLimit: .moveTime(.seconds(1)), lineCount: 1)
         session.playerColorChoice = .white
         session.receive(try await page.image(at: 0), region: Self.region)
@@ -80,7 +81,7 @@ struct LiveSessionTests {
         // Two plies later it is the user's turn again, with a new search; the first one's answer never shows.
         session.receive(try await page.image(at: page.plies[1].end + 100), region: Self.region)
         _ = try await Self.wait { session.tracker?.moves.count == 2 }
-        _ = try await Self.wait { session.suggestedMove != nil }
+        _ = try await Self.wait(upTo: .seconds(10)) { session.suggestedMove != nil }
         let afterD5 = try Game.replay(initialPosition: .standard, moves: [Move(string: "e2e4"), Move(string: "d7d5")])
         #expect(session.suggestedMove == afterD5.legalMoves.first)
         #expect(engine.requests.count == 2)
