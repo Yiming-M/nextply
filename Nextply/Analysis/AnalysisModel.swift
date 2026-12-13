@@ -11,7 +11,7 @@ final class AnalysisModel {
     static let searchLimit = SearchLimit.moveTime(.seconds(1))
     static let lineCount = 3
 
-    let board = ChessBoardModel(fen: Position.standardStartingFEN, interactionMode: .legalMovesOnly)
+    let board = ChessBoardModel(fen: Position.standardStartingFEN, boardTheme: .classicGreen, interactionMode: .legalMovesOnly)
     var fenText = Position.standardStartingFEN
     private(set) var fenError: String?
 
@@ -40,6 +40,19 @@ final class AnalysisModel {
     /// The move to show: the engine's final choice, or its current first line while searching.
     var suggestedMove: Move? {
         analysis?.bestMove ?? analysis?.lines.first?.moves.first
+    }
+
+    var fen: String {
+        FENSerializer().fen(from: game.position)
+    }
+
+    var pgn: String {
+        ChessWords.pgn(start: start, moves: moves, status: game.status)
+    }
+
+    var bestLine: String? {
+        guard let line = analysis?.lines.first else { return nil }
+        return AnalysisText.line(line.moves, from: position)
     }
 
     func loadFEN() {

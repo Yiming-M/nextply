@@ -1,0 +1,1182 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    " · thinking": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · 计算中"
+          }
+        }
+      }
+    },
+    "%@ %@ (castles)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@（王车易位）"
+          }
+        }
+      }
+    },
+    "%@ %@, promotes to %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@，升变为%3$@"
+          }
+        }
+      }
+    },
+    "%@ can mate in %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@可在 %2$lld 步内将杀"
+          }
+        }
+      }
+    },
+    "%@ for White · depth %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白方视角 %1$@ · 深度 %2$lld"
+          }
+        }
+      }
+    },
+    "%@ is better": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@占优"
+          }
+        }
+      }
+    },
+    "%@ is slightly better": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@稍优"
+          }
+        }
+      }
+    },
+    "%@ is winning": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@大优"
+          }
+        }
+      }
+    },
+    "%@ mates in %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld 步杀"
+          }
+        }
+      }
+    },
+    "%@ to move": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮到%@走"
+          }
+        }
+      }
+    },
+    "%lld frames saved to %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存 %1$lld 帧到 %2$@"
+          }
+        }
+      }
+    },
+    "%lld frames/s": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 帧/秒"
+          }
+        }
+      }
+    },
+    "A hint shows once the board is confirmed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "棋盘确认后给出提示"
+          }
+        }
+      }
+    },
+    "About equal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "局面均衡"
+          }
+        }
+      }
+    },
+    "Analysis": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
+          }
+        }
+      }
+    },
+    "Automatic: the side whose pieces start at the bottom of the board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动：开局时棋子在下方的一方"
+          }
+        }
+      }
+    },
+    "Best move": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最佳着法"
+          }
+        }
+      }
+    },
+    "Best move for %@%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@最佳着法%2$@"
+          }
+        }
+      }
+    },
+    "Best move · thinking": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最佳着法 · 计算中"
+          }
+        }
+      }
+    },
+    "Bishop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "象"
+          }
+        }
+      }
+    },
+    "Black": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黑方"
+          }
+        }
+      }
+    },
+    "Black at the bottom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黑方在下"
+          }
+        }
+      }
+    },
+    "Board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "棋盘"
+          }
+        }
+      }
+    },
+    "Board is moving…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "棋盘在动…"
+          }
+        }
+      }
+    },
+    "Board not found": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到棋盘"
+          }
+        }
+      }
+    },
+    "Both %@ and %@ fit the board, so nothing was recorded. If it stays like this, restart or set the position in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 和 %2$@ 都对得上，所以没有记录。如果一直这样，请在“设置”里从开局重来或设置局面。"
+          }
+        }
+      }
+    },
+    "Can't find the 8×8 squares. Nextply finds them at the start of a game (or right after White's first move). If the board is at the start, draw the box again around the whole board; otherwise start a new game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 8×8 的棋盘格。Nextply 在开局时（或白方走完第一步后）找棋盘。如果现在是开局，请重新框住整个棋盘；否则开一局新的。"
+          }
+        }
+      }
+    },
+    "Can't read the board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不出棋盘"
+          }
+        }
+      }
+    },
+    "Capture": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面"
+          }
+        }
+      }
+    },
+    "Capture stopped": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面已停止"
+          }
+        }
+      }
+    },
+    "Change Window…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换窗口…"
+          }
+        }
+      }
+    },
+    "Checkmate: %@ wins": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将杀：%@胜"
+          }
+        }
+      }
+    },
+    "Choose Window…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择窗口…"
+          }
+        }
+      }
+    },
+    "Choose the Duolingo window": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Duolingo 的窗口"
+          }
+        }
+      }
+    },
+    "Choose the browser window that shows Duolingo (⌘O)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择显示 Duolingo 的浏览器窗口（⌘O）"
+          }
+        }
+      }
+    },
+    "Choose the browser window that shows Duolingo. Nextply only sees that window, as video, and saves nothing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择显示 Duolingo 的浏览器窗口。Nextply 只看这个窗口的画面，不保存任何内容。"
+          }
+        }
+      }
+    },
+    "Choosing a window…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在选择窗口…"
+          }
+        }
+      }
+    },
+    "Copy Best Line": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制最佳变化"
+          }
+        }
+      }
+    },
+    "Copy Game (PGN)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制棋谱（PGN）"
+          }
+        }
+      }
+    },
+    "Copy Position (FEN)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制局面（FEN）"
+          }
+        }
+      }
+    },
+    "Copy the best line": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制最佳变化"
+          }
+        }
+      }
+    },
+    "Copy the current position as FEN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把当前局面复制为 FEN"
+          }
+        }
+      }
+    },
+    "Copy the game as PGN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把棋谱复制为 PGN"
+          }
+        }
+      }
+    },
+    "Copy the position as FEN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把局面复制为 FEN"
+          }
+        }
+      }
+    },
+    "Debug builds only. Saves the board as PNG files in Fixtures/Recorded, which git ignores.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅调试版。把棋盘画面存成 PNG 文件，放在 Fixtures/Recorded（git 会忽略）。"
+          }
+        }
+      }
+    },
+    "Debug builds: record board frames for replay tests": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调试版：录制棋盘画面，用于回放测试"
+          }
+        }
+      }
+    },
+    "Drag on the picture on the left. A margin around the board is fine.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在左边的画面上拖一个框，四周留点边没关系。"
+          }
+        }
+      }
+    },
+    "Draw": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和棋"
+          }
+        }
+      }
+    },
+    "Draw a box around the board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请框住棋盘"
+          }
+        }
+      }
+    },
+    "Draw a box around the whole board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框住整个棋盘"
+          }
+        }
+      }
+    },
+    "FEN": {
+      "shouldTranslate": false
+    },
+    "Flip Board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻转棋盘"
+          }
+        }
+      }
+    },
+    "Forget the moves and track again from the starting position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空着法，从开局重新跟踪"
+          }
+        }
+      }
+    },
+    "Forget the pieces and learn them again from the next starting position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘掉认过的棋子，下次开局时重新认"
+          }
+        }
+      }
+    },
+    "Frame Recorder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面录制"
+          }
+        }
+      }
+    },
+    "Game in progress": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对局进行中"
+          }
+        }
+      }
+    },
+    "Get Ready": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备"
+          }
+        }
+      }
+    },
+    "I play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我执"
+          }
+        }
+      }
+    },
+    "King": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "王"
+          }
+        }
+      }
+    },
+    "Knight": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "马"
+          }
+        }
+      }
+    },
+    "Learn Pieces Again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新认棋子"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实战"
+          }
+        }
+      }
+    },
+    "Load FEN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入 FEN"
+          }
+        }
+      }
+    },
+    "Looking for the board…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在找棋盘…"
+          }
+        }
+      }
+    },
+    "Lost track": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟丢了"
+          }
+        }
+      }
+    },
+    "Moves": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "着法"
+          }
+        }
+      }
+    },
+    "New Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新局"
+          }
+        }
+      }
+    },
+    "New game: tracking restarted.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新的一局：已重新开始跟踪。"
+          }
+        }
+      }
+    },
+    "Nextply": {
+      "shouldTranslate": false
+    },
+    "Nextply learns the pieces from the starting position, then a green grid lies on the squares.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nextply 会在开局时认棋子，认好后棋盘上会出现绿色格线。"
+          }
+        }
+      }
+    },
+    "No Window Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没选窗口"
+          }
+        }
+      }
+    },
+    "No moves yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有着法。"
+          }
+        }
+      }
+    },
+    "Not sure which move": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看不准是哪一步"
+          }
+        }
+      }
+    },
+    "Not watching": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未开始"
+          }
+        }
+      }
+    },
+    "Oscar can mate in %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oscar 可在 %lld 步内将杀你"
+          }
+        }
+      }
+    },
+    "Oscar played %@ · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oscar 走了 %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Oscar's move": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮到 Oscar"
+          }
+        }
+      }
+    },
+    "Pawn": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兵"
+          }
+        }
+      }
+    },
+    "Play: hints show on your turn": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始下棋：轮到你时给出提示"
+          }
+        }
+      }
+    },
+    "Position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "局面"
+          }
+        }
+      }
+    },
+    "Queen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后"
+          }
+        }
+      }
+    },
+    "Record Board Frames": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制棋盘画面"
+          }
+        }
+      }
+    },
+    "Recorder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制"
+          }
+        }
+      }
+    },
+    "Restart Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从开局重来"
+          }
+        }
+      }
+    },
+    "Rook": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车"
+          }
+        }
+      }
+    },
+    "Searched for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用时 %@"
+          }
+        }
+      }
+    },
+    "Set Position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置局面"
+          }
+        }
+      }
+    },
+    "Set the position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置局面"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        }
+      }
+    },
+    "Start a game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开一局"
+          }
+        }
+      }
+    },
+    "Started from a position you set.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从你设置的局面开始。"
+          }
+        }
+      }
+    },
+    "Starts a new record from this position. Check whose move it is and the castling rights: the board doesn't show them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会从这个局面开始新的记录。棋盘上看不出轮到谁走和易位权，请自己确认。"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "Stop Recording": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止录制"
+          }
+        }
+      }
+    },
+    "Stop watching the window (⌘.)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止观察窗口（⌘.）"
+          }
+        }
+      }
+    },
+    "The board doesn't match the last position or any legal move from it. Nextply keeps watching and picks up again by itself when it does. If it doesn't, restart or set the position in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "棋盘既对不上上一个局面，也对不上从它走出的任何合法着法。Nextply 会继续看，对上了就自己接上；如果一直对不上，请在“设置”里从开局重来或设置局面。"
+          }
+        }
+      }
+    },
+    "The board isn't at the start. Nextply learns the pieces at the start of a game (or right after White's first move): start a new game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在不是开局。Nextply 要在开局时（或白方走完第一步后）认棋子：开一局新的吧。"
+          }
+        }
+      }
+    },
+    "The box cuts off part of the board.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框切掉了一部分棋盘。"
+          }
+        }
+      }
+    },
+    "The box doesn't look like a chessboard. Draw it again around the whole board.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框里看起来不是棋盘，请重新框住整个棋盘。"
+          }
+        }
+      }
+    },
+    "Thinking…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "思考中…"
+          }
+        }
+      }
+    },
+    "Top Lines": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候选变化"
+          }
+        }
+      }
+    },
+    "Top Lines (White's View)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候选变化（白方视角）"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "悔棋"
+          }
+        }
+      }
+    },
+    "Use the Board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用当前棋盘"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
+          }
+        }
+      }
+    },
+    "Waiting for Oscar": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等 Oscar 走棋"
+          }
+        }
+      }
+    },
+    "White": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白方"
+          }
+        }
+      }
+    },
+    "White at the bottom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白方在下"
+          }
+        }
+      }
+    },
+    "You can mate in %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可在 %lld 步内将杀"
+          }
+        }
+      }
+    },
+    "You played %@ · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你走了 %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "You're better": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你占优"
+          }
+        }
+      }
+    },
+    "You're losing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你大劣"
+          }
+        }
+      }
+    },
+    "You're slightly better": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你稍优"
+          }
+        }
+      }
+    },
+    "You're slightly worse": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你稍落后"
+          }
+        }
+      }
+    },
+    "You're winning": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你大优"
+          }
+        }
+      }
+    },
+    "You're worse": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你落后"
+          }
+        }
+      }
+    },
+    "Your move": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮到你"
+          }
+        }
+      }
+    },
+    "no move": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不动"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

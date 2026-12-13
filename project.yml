@@ -44,6 +44,9 @@ targets:
         INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Yiming Ma. GPL-3.0."
         # Needed for notarization. No App Sandbox: the Debug frame recorder writes
         # into the repository, which a sandboxed app could only do via a file panel.
+        # Strings in the UI are localised with Nextply/Localizable.xcstrings (English base, Simplified Chinese).
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: NO
         ENABLE_USER_SCRIPT_SANDBOXING: YES

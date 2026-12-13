@@ -53,20 +53,22 @@ NEXTPLY_TIMING=1 swift test -c release --filter timing
 
 ## Using it
 
-- **Live tab**: Choose Window… opens the system window picker; pick the browser window with the board. Drag a box around the whole board on the capture preview; a margin around it (the board's border, a bit of the page) is fine. When the board shows the starting position (or White's first move), Nextply finds the squares inside the box, draws a green 8×8 grid on them in the preview, and learns the pieces and which side is at the bottom. If it cannot, the status says "Not calibrated" and what to do; you play that side unless you change "You play". From then on it follows both sides' moves, shows them in "Moves seen", and on your turn shows the best move (SAN and squares, also as an arrow on the tracked board), the evaluation (from White's side: `+` means White is better) and the top three lines. The status says whether the board is synchronised, changing, ambiguous, lost or the game is over; there is no suggestion unless it is synchronised and your turn. If it stays lost or ambiguous, use Restart from the start, or Set the position (FEN; "Fill from the board" puts the recognised board in the field, and you check the side to move and castling rights). Recalibrate learns the pieces again from the next starting position.
-- **Analysis tab**: the board starts at the standard position. Play moves for both sides on the board, or paste a FEN and press Load FEN. Nextply then searches for one second and shows the best move for the side to move, the evaluation and the top three lines. Undo, Flip board and New game are below the board.
-- **Frame recorder** (Debug builds only, in the Live tab): with a board region selected, Record Board Frames saves each distinct board image as a PNG into `Fixtures/Recorded/<date-time>/`, plus `session.json`. Git ignores that folder; recorded Duolingo art must never be committed. `ReplayTests` replays these recordings.
+The app follows the system language: Simplified Chinese where the Mac is set to Chinese, English otherwise (strings in `Nextply/Localizable.xcstrings`). Chess notation (SAN, FEN, square names) is the same in both.
+
+- **Live tab** (实战): the right-hand side first shows four steps. Choose Window… (⌘O) opens the system window picker; pick the browser window with Duolingo. Drag a box around the whole board on the picture; a margin around it is fine, but do not cut off part of the board. At the starting position (or right after White's first move) Nextply finds the squares, draws a green grid on them and learns the pieces; a moment later the left side switches to the tracked board (the Board/Capture switch above it changes the view back). From then on the right-hand side shows a one-line status with a coloured dot (details behind the ⓘ button), the best move on your turn (large SAN, the piece and squares as you would play them, such as 马 g1 → f3, and the evaluation in words from your side), the top three lines and the moves so far. All of this text can be selected and copied; the copy buttons, and Edit ▸ Copy Position (FEN) ⇧⌘C, Copy Game (PGN) ⌥⌘C and Copy Best Line ⌃⌘C, copy the current position, the game and the best line. Settings (at the bottom) holds which side you play (automatic: the side at the bottom), the board orientation, Learn Pieces Again, Restart Game and Set Position (FEN; "Use the Board" fills in the recognised board, and you check whose move it is and the castling rights). Stop (⌘.) ends watching the window.
+- **Analysis tab** (分析): the board starts at the standard position. Play moves for both sides on the board, or paste a FEN and press Load FEN. Nextply then searches for one second and shows the best move for the side to move, the evaluation and the top three lines; the same copy buttons and menu commands work here. Undo (⌘Z), Flip Board (⇧⌘F) and New Game (⇧⌘N) are below the board.
+- **Frame recorder** (Debug builds only): the record button in the Live tab's toolbar. With a board region selected, Record Board Frames saves each distinct board image as a PNG into `Fixtures/Recorded/<date-time>/`, plus `session.json`. Git ignores that folder; recorded Duolingo art must never be committed. `ReplayTests` replays these recordings.
 - **Test page**: `open -a Safari Fixtures/TestBoard/board.html` plays a short game in a loop (add `?flip=1` for Black at the bottom, `?theme=dark` for a dark theme), to try the Live tab without Duolingo.
 
 ## Playing against Oscar
 
 1. If an older Nextply is running, quit it (otherwise `open` brings back the old one). Build and open the Debug app (see "Build and run"); the Debug build is needed only for recording.
-2. In Safari or Chrome, open duolingo.com/chess, sign in yourself, and start a game against Oscar, but stay on the screen before the first move if you can. Keep the browser window the same size during the game.
-3. In Nextply's Live tab, click Choose Window… and pick the browser window. Drag a box around the whole board on the preview; it need not be exact, a margin around the board is fine, but do not cut off part of the board (the status warns if the box does). Duolingo's light and dark themes both work. A green grid should appear on the squares, and the status should change to "Synchronised" (or, if you play Black, Nextply records Oscar's first move). If the status says "Not calibrated", follow the advice it shows: usually drag the box again, or, if the game had already gone past White's first move, start a new game.
-4. Optional but useful: click Record Board Frames, so the game becomes a replay test.
-5. Check that "You play" shows your colour, and switch the left side from "Capture" to "Tracked board" if you want the arrow. On your turn the suggestion appears about half a second after Oscar's move ends. You make your own moves on Duolingo; the tracked board should follow both sides.
-6. If the status shows Lost or Ambiguous for more than a moment, compare the tracked board with Duolingo's and use Restart from the start (only at the start of a game) or Set the position.
-7. After the game, click Stop Recording (if recording) and Stop. Run `cd Packages/NextplyKit && swift test --filter ReplayTests` to replay the recording.
+2. In Safari or Chrome, open duolingo.com/chess, sign in yourself, and start a game against Oscar, but stay on the screen before the first move if you can. Keep the browser window the same size during the game. Duolingo's light and dark themes both work.
+3. In Nextply's Live tab, follow the steps on the right: Choose Window… and pick the browser window, then drag a box around the whole board on the picture (a margin is fine). A green grid appears on the squares and the status line turns green ("轮到你" / "Your move", or "轮到 Oscar" / "Oscar's move"); the left side then shows the tracked board. If the status says the board was not found, follow its advice: usually draw the box again, or, if the game had already gone past White's first move, start a new game.
+4. Optional but useful: the record button in the toolbar, then Record Board Frames, so the game becomes a replay test.
+5. Check in Settings that "I play" is your colour (automatic is right unless the board is turned). On your turn the best move appears about half a second after Oscar's move ends, with an arrow on the tracked board. You make your own moves on Duolingo; the tracked board follows both sides.
+6. If the status shows "Lost track" or "Not sure which move" for more than a moment, compare the tracked board with Duolingo's and use Restart Game (only at the start of a game) or Set Position in Settings.
+7. After the game, stop recording (if recording) and click Stop. Run `cd Packages/NextplyKit && swift test --filter ReplayTests` to replay the recording.
 
 ## Privacy
 
@@ -78,9 +80,11 @@ NEXTPLY_TIMING=1 swift test -c release --filter timing
 
 ```text
 Nextply/                 the macOS app (SwiftUI)
-  Live/                  live tab: capture, tracked board, suggestions
+  Live/                  live tab: guided setup, tracked board, suggestions
   Analysis/              manual analysis: board, FEN, engine suggestions
   Capture/               screen capture and the Debug-only frame recorder
+  Shared/                chess wording, copying, the board with its evaluation bar
+  Localizable.xcstrings  the UI's strings: English and Simplified Chinese
 Packages/NextplyKit/     board recognition, move tracker, live session, engine protocol,
                          Arasan integration, text formatting, tests
 Fixtures/TestBoard/      an original HTML test board that replays a game

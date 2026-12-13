@@ -29,10 +29,11 @@ public struct MoveTracker: Sendable {
         case synchronised
         /// The board is changing, or has not been still long enough to interpret.
         case waitingForStableFrame
-        /// The still board fits more than one explanation about equally well; nothing was committed.
-        case ambiguous(String)
+        /// The still board fits two explanations about equally well (each a sequence of moves
+        /// from the confirmed position, possibly empty); nothing was committed.
+        case ambiguous([Move], [Move])
         /// The still board fits neither the confirmed position nor any legal continuation of one or two plies.
-        case lost(String)
+        case lost
         /// The confirmed position ends the game by the rules.
         case ended(GameStatus)
     }
@@ -132,7 +133,7 @@ public struct MoveTracker: Sendable {
             commit(sequence)
             return .committed(sequence)
         case .ambiguous(let first, let second):
-            status = .ambiguous("Two explanations fit the board about equally: \(describe(first)) and \(describe(second)). Nothing was recorded.")
+            status = .ambiguous(first, second)
             return .none
         case .noFit:
             break
@@ -147,7 +148,7 @@ public struct MoveTracker: Sendable {
             }
         }
         // After the end of the game the board may be replaced by result screens; the game stays ended.
-        status = gameEnd ?? .lost("The board matches neither the last confirmed position nor any legal continuation of one or two plies. Restart or set the position if this persists.")
+        status = gameEnd ?? .lost
         return .none
     }
 
@@ -175,10 +176,6 @@ public struct MoveTracker: Sendable {
         status = gameEnd ?? .synchronised
     }
 
-    private func describe(_ sequence: [Move]) -> String {
-        guard !sequence.isEmpty else { return "no move" }
-        return AnalysisText.line(sequence, from: position)
-    }
 
     /// The score of the board after a candidate move. When the move ends the
     /// game, Duolingo covers the bottom row of the board with its result banner

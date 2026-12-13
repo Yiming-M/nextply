@@ -241,11 +241,11 @@ struct MoveTrackerTests {
         ])
         tracker.observe(shown, at: .seconds(0))
         #expect(tracker.observe(shown, at: .seconds(0.5)) == .none)
-        guard case .ambiguous(let message) = tracker.status else {
+        guard case .ambiguous(let first, let second) = tracker.status else {
             Issue.record("expected ambiguous, got \(tracker.status)")
             return
         }
-        #expect(message.contains("Nbd2") && message.contains("Nfd2"))
+        #expect(Set([first, second]) == Set([[try Move(string: "b1d2")], [try Move(string: "f3d2")]]))
         #expect(tracker.moves.isEmpty)
     }
 

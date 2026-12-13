@@ -83,6 +83,8 @@ final class ScreenCapture {
         onStop?()
 #if DEBUG
         stopRecording()
+        demo?.cancel()
+        demo = nil
 #endif
         let stream = self.stream
         self.stream = nil
@@ -162,7 +164,7 @@ final class ScreenCapture {
     }
 
     private func receive(_ frame: CGImage) {
-        guard stream != nil else { return }
+        guard isRunning else { return }
         self.frame = frame
         framesReceived += 1
         let now = ContinuousClock.now
@@ -186,6 +188,30 @@ final class ScreenCapture {
     }
 
 #if DEBUG
+    private var demo: Task<Void, Never>?
+    private var isRunning: Bool { stream != nil || demo != nil }
+
+    /// Debug builds only: plays still images as if they were captured from a window,
+    /// ten times a second, each for `interval` and the last one until Stop, so the
+    /// Live tab can be checked without the system picker.
+    func startDemo(frames: [CGImage], interval: Duration, region: CGRect?) {
+        boardRegion = region
+        state = .capturing
+        let started = ContinuousClock.now
+        demo = Task { [weak self] in
+            while true {
+                guard let self else { return }
+                let index = min(frames.count - 1, Int(started.duration(to: .now) / interval))
+                receive(frames[index])
+                do {
+                    try await Task.sleep(for: .milliseconds(100))
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
     func startRecording() {
         guard let frame, let boardRegion else { return }
         do {
@@ -200,6 +226,10 @@ final class ScreenCapture {
     func stopRecording() {
         recorder = nil
     }
+#endif
+
+#if !DEBUG
+    private var isRunning: Bool { stream != nil }
 #endif
 
     private func releasePicker() {

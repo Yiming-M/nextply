@@ -10,6 +10,8 @@
 		0C7BCF7308C11CEE7CEBFED1 /* ChessUCI in Frameworks */ = {isa = PBXBuildFile; productRef = 5EA7B3CD199367A4C47670E4 /* ChessUCI */; };
 		1BABC9BA82B5450E8D33C518 /* AnalysisModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0BE9123040B86442344C51 /* AnalysisModel.swift */; };
 		20EC36D70E6E02736B37C52C /* FrameRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD06E5026FE230E0439288F /* FrameRecorder.swift */; };
+		3767A80BB0410E00BFB4E5D7 /* ChessWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78C5C88B9AB9D12EB100D27 /* ChessWords.swift */; };
+		39B4B8AE97311C5568BB10D5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */; };
 		62C291799F6740B83185F917 /* LiveModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EEBE0E78154876AAEE7E82D /* LiveModel.swift */; };
 		63239602E7AE47B0D97B9C54 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = D92F9AA590D449374F8D864B /* ChessCore */; };
 		68CCAF3075D31F917EE83C05 /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B932D26728F66E4F6F93F8AA /* LiveView.swift */; };
@@ -17,19 +19,23 @@
 		77333196C7A9AA00CE1EF74A /* ChessUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5340E42B378DC1E44EEBFEA3 /* ChessUI */; };
 		78B2499A0A5B9ED800F03D4B /* ScreenCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98D111F84754980A258AC1F /* ScreenCapture.swift */; };
 		8ACB9DF33F32C76E89ACB20F /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */; };
+		9D03DE464AE557C64EDF377E /* BoardWithEvaluation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */; };
 		AE39508D7D9AB98F5A3B8059 /* NextplyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
 		18961787106124791803D872 /* NextplyKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextplyKit; path = Packages/NextplyKit; sourceTree = SOURCE_ROOT; };
+		2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardWithEvaluation.swift; sourceTree = "<group>"; };
 		4D0BE9123040B86442344C51 /* AnalysisModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisModel.swift; sourceTree = "<group>"; };
 		5C1057706E868EC9456242EE /* Nextply.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nextply.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8EEBE0E78154876AAEE7E82D /* LiveModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveModel.swift; sourceTree = "<group>"; };
 		B932D26728F66E4F6F93F8AA /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
 		BDD06E5026FE230E0439288F /* FrameRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameRecorder.swift; sourceTree = "<group>"; };
+		C78C5C88B9AB9D12EB100D27 /* ChessWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessWords.swift; sourceTree = "<group>"; };
 		D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextplyApp.swift; sourceTree = "<group>"; };
 		E98D111F84754980A258AC1F /* ScreenCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCapture.swift; sourceTree = "<group>"; };
+		ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +80,15 @@
 			path = Capture;
 			sourceTree = "<group>";
 		};
+		8B54DCD3435B694A2B16FB50 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */,
+				C78C5C88B9AB9D12EB100D27 /* ChessWords.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		B2FA2627EB4CC49511090B80 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
@@ -93,10 +108,12 @@
 		D6E9B89CE80EC1FBCF423C82 /* Nextply */ = {
 			isa = PBXGroup;
 			children = (
+				ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */,
 				D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */,
 				FDFAC203FF207E555B399E1E /* Analysis */,
 				2EEDDE8F1429319BD97BA8C0 /* Capture */,
 				05E6E084E912E6376F7E4B4A /* Live */,
+				8B54DCD3435B694A2B16FB50 /* Shared */,
 			);
 			path = Nextply;
 			sourceTree = "<group>";
@@ -118,6 +135,7 @@
 			buildConfigurationList = 6F93257201404516C98D34A8 /* Build configuration list for PBXNativeTarget "Nextply" */;
 			buildPhases = (
 				133991A1C9229D58A895FC12 /* Sources */,
+				BCB1C87150A408ADA442023A /* Resources */,
 				C292D7964037E01E58209B5E /* Frameworks */,
 			);
 			buildRules = (
@@ -156,6 +174,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 08841EFA7674551B7FD854EC;
 			minimizedProjectReferenceProxies = 1;
@@ -173,6 +192,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		BCB1C87150A408ADA442023A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				39B4B8AE97311C5568BB10D5 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		133991A1C9229D58A895FC12 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -180,6 +210,8 @@
 			files = (
 				1BABC9BA82B5450E8D33C518 /* AnalysisModel.swift in Sources */,
 				8ACB9DF33F32C76E89ACB20F /* AnalysisView.swift in Sources */,
+				9D03DE464AE557C64EDF377E /* BoardWithEvaluation.swift in Sources */,
+				3767A80BB0410E00BFB4E5D7 /* ChessWords.swift in Sources */,
 				20EC36D70E6E02736B37C52C /* FrameRecorder.swift in Sources */,
 				62C291799F6740B83185F917 /* LiveModel.swift in Sources */,
 				68CCAF3075D31F917EE83C05 /* LiveView.swift in Sources */,
@@ -268,9 +300,11 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "io.github.yiming-m.nextply";
 				PRODUCT_NAME = Nextply;
 				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Debug;
 		};
@@ -358,9 +392,11 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "io.github.yiming-m.nextply";
 				PRODUCT_NAME = Nextply;
 				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Release;
 		};
