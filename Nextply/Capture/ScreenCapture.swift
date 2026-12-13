@@ -25,6 +25,10 @@ final class ScreenCapture {
     private(set) var framesAfterStop = 0
     /// The board region, as a fraction of the frame (origin at the top left).
     var boardRegion: CGRect?
+    /// Called with the board region of every new frame.
+    var onBoard: ((CGImage) -> Void)?
+    /// Called when the capture stops, whether by Stop or by the system.
+    var onStop: (() -> Void)?
 
 #if DEBUG
     /// Debug-only frame recorder for replay fixtures; see `FrameRecorder`.
@@ -76,6 +80,7 @@ final class ScreenCapture {
     }
 
     func stop() async {
+        onStop?()
 #if DEBUG
         stopRecording()
 #endif
@@ -164,8 +169,10 @@ final class ScreenCapture {
         recentFrameTimes.append(now)
         recentFrameTimes.removeAll { $0 < now - .seconds(1) }
         framesPerSecond = Double(recentFrameTimes.count)
+        guard let board else { return }
+        onBoard?(board)
 #if DEBUG
-        if let recorder, let board {
+        if let recorder {
             recorder.record(board) { [weak self] result in
                 Task { @MainActor in
                     switch result {

@@ -3,21 +3,27 @@ import SwiftUI
 
 @main
 struct NextplyApp: App {
-    // Arasan allows one engine per process, so the app has exactly one.
-    @State private var analysis = AnalysisModel(engine: ArasanUCIEngine())
-    @State private var capture = ScreenCapture()
+    @State private var live: LiveModel
+    @State private var analysis: AnalysisModel
+
+    init() {
+        // Arasan allows one engine per process, so both tabs share it.
+        let engine = ArasanUCIEngine()
+        _live = State(initialValue: LiveModel(capture: ScreenCapture(), engine: engine))
+        _analysis = State(initialValue: AnalysisModel(engine: engine))
+    }
 
     var body: some Scene {
         Window("Nextply", id: "main") {
             TabView {
+                Tab("Live", systemImage: "macwindow.badge.plus") {
+                    LiveView(model: live)
+                }
                 Tab("Analysis", systemImage: "checkerboard.rectangle") {
                     AnalysisView(model: analysis)
                 }
-                Tab("Capture", systemImage: "macwindow.badge.plus") {
-                    CaptureView(capture: capture)
-                }
             }
-            .frame(minWidth: 860, minHeight: 620)
+            .frame(minWidth: 900, minHeight: 640)
         }
     }
 }

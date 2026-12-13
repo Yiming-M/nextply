@@ -1,6 +1,6 @@
-# Feasibility (first stage)
+# Feasibility
 
-Results of the first-stage probes, run on 2026-12-13. Everything below marked **verified** was run on this Mac; anything else is labelled with why it was not.
+Results of the first-stage probes and the second stage (recognition and tracking), run on 2026-12-13. Everything below marked **verified** was run on this Mac; anything else is labelled with why it was not.
 
 ## Environment
 
@@ -89,40 +89,90 @@ Checked by driving the Debug app through the accessibility tree (Orca computer u
 
 ![Black mates in one](Images/analysis-black-mate-in-one.png)
 
-## 5. Capture probe on the Mac: built; picker opens; frames not yet verified
+## 5. Capture probe on the Mac: verified by Yiming
 
-What is built (Capture tab): Choose Window… presents `SCContentSharingPicker` (single window or single display, Nextply's own windows excluded). After a choice, an `SCStream` delivers video only (`capturesAudio = false`, no cursor) at most 10 frames per second, queue depth 3; each frame is copied out of the stream's buffer and only the newest one is handed to the UI. The preview accepts a drag to mark the board region; the cropped board is shown live with an 8×8 grid. Stop calls `stopCapture()`, releases the stream and the picker, and from then on counts any frame that still arrives ("after Stop" in the status line). If the system ends the stream (menu bar, closed window), the tab shows the error and releases everything.
+What is built: Choose Window… presents `SCContentSharingPicker` (single window or single display, Nextply's own windows excluded). After a choice, an `SCStream` delivers video only (`capturesAudio = false`, no cursor) at most 10 frames per second, queue depth 3; each frame is copied out of the stream's buffer and only the newest one is handed to the UI. The preview accepts a drag to mark the board region. Stop calls `stopCapture()`, releases the stream and the picker, and from then on counts any frame that still arrives. If the system ends the stream (menu bar, closed window), the app shows the error and releases everything. Since stage 2 this lives in the Live tab (section 7).
 
-What was run (2026-12-13, with Yiming's approval to take the foreground for this test):
+What was run:
 
-- The test page `Fixtures/TestBoard/board.html` (original, offline, replays a short game every 2 s) was opened in Safari.
-- Choose Window… was clicked. Nextply switched to "Choosing a window…", and Control Center showed its `WindowHighlightOverlay` windows: the system picker was up. **Verified.**
-- Selecting the Safari window inside the picker could not be automated. Orca refuses to click a window covered by the overlay, a raw mouse-click script was blocked by the agent's permission rules, and Escape could not be delivered to the overlay. Nextply was quit to end the picker; Orca still reported one Control Center overlay window afterwards, and Yiming was asked to press Escape if a picker highlight is still visible.
-- **Not verified:** frames arriving, the board-region crop, Stop releasing the stream, and whether a Screen Recording permission prompt appears. Nobody saw the screen, so the prompt question is open. The picker path should not need the Screen Recording permission on macOS 14 and later, but that is not confirmed here.
+- 2026-12-13, by the agent (with Yiming's approval to take the foreground): the test page opened in Safari, and Choose Window… brought up the system picker (Control Center's `WindowHighlightOverlay` windows appeared). Selecting a window inside the picker could not be automated.
+- 2026-12-13, by Yiming, by hand: **verified.** Frames from the Safari window arrive, the board-region crop shows the board, and Stop releases the capture. Yiming then made the two recordings in section 6.
+- **Not recorded:** whether macOS showed a Screen Recording permission prompt.
 
 ![Capture tab before choosing a window](Images/capture-idle.png)
 
-Steps for Yiming to finish this probe (about 3 minutes):
+## 6. Debug-only frame recorder: verified
 
-1. Build and open the Debug app: see README, "Build and run".
-2. `open -a Safari Fixtures/TestBoard/board.html` (from the repository root).
-3. In Nextply, open the Capture tab and click Choose Window…. Note whether macOS asks for Screen Recording permission.
-4. In the picker, click the Safari window. The status line should read "Capturing · W×H px · about 10 frames/s", and the preview should show the page with the moving board.
-5. Drag on the preview from the board's top-left square corner to its bottom-right corner. The right column should show the board with the green grid on the square edges, updating every 2 s.
-6. Optional, Debug only: click Record Board Frames, wait for a few moves, click Stop Recording, and check `Fixtures/Recorded/<date-time>/` for `session.json` and one PNG per distinct position.
-7. Click Stop. The menu bar's screen-sharing indicator should disappear at once, and the status line should keep "0 after Stop".
+`FrameRecorder` exists only under `#if DEBUG`. It writes the board region of each frame as PNG into `Fixtures/Recorded/<date-time>/` (gitignored), skips a frame identical to the previous one, names files by frame number and milliseconds since recording began, and writes `session.json` with the source size and board region when recording starts. The Release binary contains no `FrameRecorder` symbols and no `Fixtures/Recorded` path string (checked again on 2026-12-13 with `nm` and `strings`); the Debug build has 192 such symbols, in `Nextply.debug.dylib`.
 
-## 6. Debug-only frame recorder: built, compiled out of Release (verified); not run
+Yiming's recordings on this Mac, 2026-12-13 (local only, not in git):
 
-`FrameRecorder` exists only under `#if DEBUG`. It writes the board region of each frame as PNG into `Fixtures/Recorded/<date-time>/` (gitignored), skips a frame identical to the previous one, names files by frame number and milliseconds since recording began, and writes `session.json` with the source size and board region. The Release binary contains no `FrameRecorder` symbols and no `Fixtures/Recorded` path string (checked with `nm` and `strings`), against 192 symbols in the Debug build. It has not saved a real frame yet because the capture could not be completed (section 5).
+| Session | Content | Frames |
+|---|---|---|
+| `2026-12-13T13-01-45` | The test page in Safari (the stage-1 version), 1,038×1,032 px | 9 over 15 s |
+| `2026-12-13T13-06-07` | One complete game against Oscar on duolingo.com/chess, Yiming playing Black, 1,014×1,032 px; it continues past the end of the game into Duolingo's result and quest screens | 1,321 over 7 min |
+
+## 7. Piece recognition and move tracking (stage 2): verified on the recordings and the test page
+
+### What is built
+
+All of it is in NextplyKit except the view.
+
+- **Calibration** (`BoardCalibration`), from one image of the starting position, or of the starting position plus one White move (the normal case when Yiming plays Black, as Oscar moves at once; that move's empty origin and occupied destination are left out). It first finds the actual squares inside the user's region: the user's drag is a few pixels off, so it fits a lattice to the edges between the empty middle squares. It then learns one template per label (empty, and the 12 pieces; pawns and empty squares per square colour, kings and queens from the one square they start on) and the orientation (the side with the brighter pieces is White; it can be set by hand). It fails with an explicit message otherwise ("does not look like the starting position", "cannot find the edges between the squares", and so on).
+- **Features**: each cell's background colour is estimated from a ring inside the cell, and each pixel counts by its darkness (1 − luminance) times how far its colour is from that background. Highlights and square colours thus drop out, and so do the parts of Duolingo's white pieces that are pure white, which a plain foreground mask sees only on grey or yellow squares. Raw colour is not compared. Two simpler variants were tried first on the Duolingo recording and rejected with numbers: a foreground mask with colour (white pieces on the yellow highlight cost 0.73 to 1.03, so moves failed to commit) and luminance minus background (the old test page's white glyph pieces came within 0.024 of an empty square).
+- **Per-square evidence** (`BoardObservation`): for every square and each of the 13 labels, a cost, the distance to the closest template divided by the calibration's separation (the distance between its two most similar different-label templates). A cost of 1 means "as different as two different pieces". These are scores with a margin, not probabilities.
+- **Tracker** (`MoveTracker`), constrained by legal moves (rules from SwiftChessTools). A board is interpreted only after it has stayed the same for 0.4 s. "Nothing changed" needs every square's best label to be the confirmed one or within 0.35 of it. A move is committed only when exactly one explanation (no move, every legal move, and, if none of those fits, every legal two-ply sequence) fits every square within 0.35 of its best label and with an absolute cost of at most 1.0, and the next-best explanation costs at least 0.5 more. Otherwise the confirmed position stays and the status says why: `synchronised`, `waitingForStableFrame`, `ambiguous`, `lost` or `ended`; "paused" (no capture or no region) is shown by the app. When a move mates, the mated king's square is left out, because Duolingo draws that king shattered. After the end of a game, unexplained boards (result screens) keep the status `ended`. A board showing a new game's starting position (possibly a move or two in, either orientation) restarts tracking. The user can restart from the starting position or set a position by FEN, an explicit resync point (the history then says earlier moves are unknown).
+- **Live session** (`LiveSession`): processes one board image at a time off the main actor (newest wins); re-interprets the last image 0.45 s after the last frame (the capture sends no frames while the window is still); and, on the user's turn while synchronised, asks the engine for 1 s and three lines with the start position and the actual move list. It ignores results for earlier positions and stops the search when the position changes or the capture stops.
+- **Live tab** (the app): Choose Window…, the capture preview with the region drag and an 8×8 grid, the tracked board (read-only, oriented like the source, suggestion arrow, evaluation bar), the status, the suggestion (SAN, squares, evaluation, depth), the top three lines, the moves seen in SAN, "You play" (default: the side at the bottom), board orientation (detect or set), Recalibrate, Restart from the start, Set the position (FEN, can be filled from the recognised board), and the Debug recorder.
+
+### What Duolingo's board looks like in Yiming's recording
+
+White and light grey squares; white pieces light grey-blue with dark outlines and pure white highlights, black pieces dark grey; soft shadows under the pieces. The last move's destination square is filled yellow. A selected piece is drawn enlarged, with small grey dots on its target squares. A capture shows a ring and a number ("+1" in green for Yiming's captures, "−3" in red for Oscar's) spilling into neighbouring squares for about 0.5 to 1 s. On checkmate the mated king is drawn shattered and a green banner slides over the bottom row, and a few seconds later the page changes to "Match complete!" and the quest screen.
+
+### Results on Yiming's Duolingo recording
+
+`swift test --filter ReplayTests` (Debug), and the same with `-c release` for timings:
+
+- Calibrated on frame 1 (the starting position plus 1. e4), Black at the bottom. The square fit put the board 4.2 px left of and 6.9 px below the region's corner, with 127-pixel squares, matching edges measured by hand in the image.
+- **Every move recovered**: 60 plies, 1. e4 e6 2. e5 c5 3. Nf3 Nc6 4. Bc4 Qc7 5. O-O Nxe5 6. Nxe5 Qxe5 7. Qe1 Bd6 8. Qxe5 Bxe5 9. Re1 f6 10. d3 Ne7 11. Be3 Bxb2 12. Nd2 Bxa1 13. Rxa1 b6 14. d4 Nf5 15. dxc5 Nxe3 16. fxe3 Kd8 17. cxb6 axb6 18. Ne4 d5 19. Nd6 dxc4 20. Nf7+ Ke7 21. Nxh8 Bb7 22. Rb1 Rxa2 23. Rxb6 Bd5 24. Rb7+ Bxb7 25. Ng6+ hxg6 26. e4 c3 27. e5 Rxc2 28. exf6+ gxf6 29. g4 Rg2+ 30. Kh1 Rg3#. Final status: ended, checkmate, Black wins; the result screens afterwards left it ended. The final tracked position (`8/1b2k3/4ppp1/8/6P1/2p3r1/7P/7K`) matches the last board frames square by square. No move was committed and later contradicted (a wrong move would have left the tracker unable to explain the following boards).
+- Of 47 commits, 34 were one ply and 13 were two plies. All 13 pairs were one of Yiming's captures plus Oscar's reply: the "+1" ring was still animating when Oscar answered, so the capture was never on a still board, and the two-ply search recovered both. Every move by Oscar was committed as soon as the board came to rest after it, alone or together with Yiming's capture before it, so a suggestion on Yiming's turn was never held up.
+- **Per-square accuracy on stable frames** (frames the tracker interpreted as still and found synchronised): 834 frames, 53,376 squares, 121 with a best label different from the tracked board, **99.773 %**. All 121 have the signature of the piece Yiming had selected, which Duolingo draws enlarged: each was read as a black knight with the true label costing at least 1.2, and frames 10 and 171 were checked by eye. No other square was wrong on these frames.
+- Margins: the worst square of any committed board cost 0.16 to 0.44 (limit 1.0), and the next-best explanation cost 1.73 to 14 more (required 0.5).
+- The status showed `lost` 4 times, for 0.1 to 0.4 s each, and recovered by itself; in the two frames checked (93 and 647) Yiming had a piece selected.
+- Recognition plus tracking per frame: mean 4.0 ms, max 13.5 ms in an optimised build; mean 15 ms, max 107 ms (with the two-ply search) in a Debug build.
+- **Templates were enough**: no classifier was trained.
+
+The 9-frame test-page recording calibrates on frame 7 (the page's loop restarting) and tracks 1. e4 e5; the 6 frames before it are mid-game and are skipped while waiting for the starting position.
+
+### End-to-end on the test page (no foreground needed)
+
+`Fixtures/TestBoard/board.html` now replays a 20-ply game with en passant (3. exf6), a promotion with capture (5. gxh8=Q, with an on-screen picker for 0.9 s), castling on both sides (6... O-O-O, 8. O-O) and a check (9... Qg6+); moves slide for 250 ms, the last move's squares are highlighted, and captures show a ring for 0.5 s. Tests render it offscreen with WebKit (no window, nothing on screen), cut a slightly misplaced board region, and feed the frames through the same pipeline (`swift test --filter TestBoardTests`):
+
+- 10 frames per second, White at the bottom: all 20 plies recovered in order, no wrong square on stable frames, every ply confirmed within 1 s of its animation (and the picker) ending. While the picker is up the status is `lost`; nothing is committed, and the promotion is committed once the queen appears.
+- The same with Black at the bottom: all 20 plies.
+- Frames only after every second ply: all 10 pairs recovered by the two-ply search.
+
+The first version of the page had an illegal move (7... e5 with Black's bishop on e6); the tracker refused it and reported `lost`, which is how it was found.
+
+### Live session and engine
+
+`LiveSessionTests` drive `LiveSession` in real time with test-page images: a suggestion appears only on the user's turn and only while synchronised; it disappears when the board changes and when the user switches sides; the engine receives the start position and the actual move list; and an engine answer that arrives after the position has changed is never shown. With the real engine (Debug build, engine already running), the first suggestion appeared **13 ms** after the position was confirmed. A position is confirmed 0.4 to 0.45 s after the board comes to rest, so a suggestion is on screen about half a second after Oscar's move ends, which meets acceptance check 3.
+
+### Not verified
+
+- A live game in the app. The capture needs the system picker, which only Yiming can operate; the new build was only launched in the background and its Live tab read through the accessibility tree (status "Paused, not capturing", setup controls present).
+- Duolingo's promotion picker, en passant and castling by Black: none happened in the recorded game. White's castling (5. O-O) was recovered. The promotion logic is tested on the test page and in unit tests.
+- Thresholds are tuned on one Duolingo game; a second game, ideally as White, would show whether they hold.
+- Attaching mid-game: calibration needs the starting position (or White's first move), so Nextply must be tracking before the game starts.
+- Resizing the browser window during a game.
 
 ## Blockers and open points
 
-- The capture probe needs one manual run by Yiming (section 5); automation cannot drive the system picker.
+- Live play with hints has not been tried in the app (section 7, "Not verified"); it needs Yiming at the system picker.
 - Release distribution (Developer ID certificate, notarization, dmg, Homebrew cask) is not set up.
 - Window resizing during capture is not handled: the stream keeps the size chosen at the start and scales the window into it, so the normalised board region stays valid only if the window keeps its aspect ratio.
 - The engine overshoots `movetime` by up to about 0.5 s; budgets should be chosen with that in mind.
 
 ## Next recommended step
 
-Once the capture probe works on the test page, record one or two complete Duolingo games against Oscar with the Debug recorder (one as White, one as Black if possible), then build template calibration from the starting position and replay-test move recognition against those recordings.
+Yiming plays one game against Oscar with the Live tab, preferably as White and with the Debug recorder on, following the README ("Playing against Oscar"). The recording then becomes a second replay fixture.

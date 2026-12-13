@@ -1,9 +1,18 @@
 <!doctype html>
 <!--
-  Nextply capture test board: an original, self-contained page (no network, no
-  third-party art) for exercising the capture probe. It replays a short game in a
-  loop, one move every two seconds, so captured frames keep changing.
-  Open it in a browser with: open -g -a Safari Fixtures/TestBoard/board.html
+  Nextply test board: an original, self-contained page (no network, no
+  third-party art) for exercising capture, recognition and move tracking.
+
+  It replays one short game in a loop. The game has en passant, a promotion
+  with capture (with an on-screen promotion picker, as on Duolingo), castling
+  on both sides and a check. Each move slides for 250 ms, the last move's
+  squares are highlighted, and captures show a short ring effect.
+
+  Open it in a browser:   open -g -a Safari Fixtures/TestBoard/board.html
+  Black at the bottom:    add ?flip=1 to the URL
+
+  Tests drive it without a timer: window.nextply.render(t) draws the page as it
+  looks t milliseconds into the replay (see NextplyKit's TestBoardTests).
 -->
 <html lang="en">
 <head>
@@ -11,55 +20,177 @@
 <title>Nextply test board</title>
 <style>
   body { margin: 0; padding: 40px; background: #f2efe8; font: 16px -apple-system, sans-serif; color: #333; }
-  #board { display: grid; grid-template-columns: repeat(8, 64px); grid-template-rows: repeat(8, 64px);
-           width: 512px; border: 6px solid #5b4636; margin-top: 16px; }
-  .sq { display: flex; align-items: center; justify-content: center; font-size: 48px; line-height: 1; }
+  #board { position: relative; width: 512px; height: 512px; border: 6px solid #5b4636; margin-top: 16px; overflow: hidden; }
+  .sq { position: absolute; width: 64px; height: 64px; }
   .light { background: #ecd9b9; }
   .dark { background: #ae8a68; }
-  .last { box-shadow: inset 0 0 0 4px rgba(255, 220, 0, 0.75); }
+  .last::after { content: ""; position: absolute; inset: 0; background: rgba(255, 214, 0, 0.45); }
+  .piece { position: absolute; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center;
+           font-size: 50px; line-height: 1; }
+  .white { color: #fdfdfd; -webkit-text-stroke: 1.5px #3a3a3a; }
+  .black { color: #262626; }
+  .ring { position: absolute; width: 84px; height: 84px; border-radius: 50%; border: 5px solid rgba(90, 190, 60, 0.7); box-sizing: border-box; }
+  .picker { position: absolute; width: 64px; height: 256px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+  .picker .piece { position: relative; }
 </style>
 </head>
 <body>
 <div>Nextply test board. Move <span id="ply">0</span>: <span id="san">start</span></div>
 <div id="board"></div>
 <script>
-  const glyph = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  // Filled chess glyphs for both colours, in text presentation (U+FE0E), coloured by CSS.
+  const glyph = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
   const start = ["rnbqkbnr", "pppppppp", "........", "........", "........", "........", "PPPPPPPP", "RNBQKBNR"];
-  // 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 (castling moves king and rook).
-  const game = [["e2e4", "e4"], ["e7e5", "e5"], ["g1f3", "Nf3"], ["b8c6", "Nc6"], ["f1b5", "Bb5"],
-                ["a7a6", "a6"], ["b5a4", "Ba4"], ["g8f6", "Nf6"], ["e1g1h1f1", "O-O"], ["f8e7", "Be7"]];
-  let board, ply;
-  const square = (s) => [8 - Number(s[1]), s.charCodeAt(0) - 97];
-  function reset() { board = start.map((row) => row.split("")); ply = 0; }
-  function move(from, to) {
-    const [fr, fc] = square(from), [tr, tc] = square(to);
-    board[tr][tc] = board[fr][fc];
-    board[fr][fc] = ".";
+  // 1. e4 d5 2. e5 f5 3. exf6 (en passant) Nc6 4. fxg7 Be6 5. gxh8=Q (promotion with capture) Qd6
+  // 6. Nf3 O-O-O 7. Be2 Bh3 8. O-O e5 9. gxh3 Qg6+ 10. Kh1 Qe4
+  const game = [
+    ["e2e4", "e4"], ["d7d5", "d5"], ["e4e5", "e5"], ["f7f5", "f5"], ["e5f6", "exf6"], ["b8c6", "Nc6"],
+    ["f6g7", "fxg7"], ["c8e6", "Be6"], ["g7h8q", "gxh8=Q"], ["d8d6", "Qd6"], ["g1f3", "Nf3"], ["e8c8", "O-O-O"],
+    ["f1e2", "Be2"], ["e6h3", "Bh3"], ["e1g1", "O-O"], ["e7e5", "e5"], ["g2h3", "gxh3"], ["d6g6", "Qg6+"],
+    ["g1h1", "Kh1"], ["g6e4", "Qe4"],
+  ];
+  const flipped = new URLSearchParams(location.search).get("flip") === "1";
+  const slide = 250, picker = 900, hold = 1250, firstHold = 1500, lastHold = 3000, ring = 500;
+
+  const at = (s) => [8 - Number(s[1]), s.charCodeAt(0) - 97]; // [row from rank 8, column from file a]
+  const name = (r, c) => String.fromCharCode(97 + c) + (8 - r);
+  function screen(r, c) { return flipped ? [7 - r, 7 - c] : [r, c]; }
+
+  // The timeline: when each ply starts, stops sliding and ends.
+  const plies = [];
+  let clock = firstHold;
+  for (const [uci, san] of game) {
+    const promotion = uci.length === 5 ? uci[4] : null;
+    const ply = { uci, san, promotion, start: clock, slideEnd: clock + slide };
+    ply.end = ply.slideEnd + (promotion ? picker : 0);
+    plies.push(ply);
+    clock = ply.end + hold;
   }
-  function render(last) {
+  const duration = clock - hold + lastHold;
+
+  // The pieces that move in a ply (king and rook when castling) and what is captured.
+  function effects(board, uci) {
+    const [fr, fc] = at(uci.slice(0, 2)), [tr, tc] = at(uci.slice(2, 4));
+    const piece = board[fr][fc];
+    const moves = [[fr, fc, tr, tc]];
+    let captured = board[tr][tc] !== "." ? [tr, tc] : null;
+    if (piece.toLowerCase() === "k" && Math.abs(tc - fc) === 2) {
+      moves.push(tc > fc ? [fr, 7, fr, 5] : [fr, 0, fr, 3]);
+    }
+    if (piece.toLowerCase() === "p" && fc !== tc && board[tr][tc] === ".") {
+      captured = [fr, tc]; // en passant
+    }
+    return { moves, captured };
+  }
+  function apply(board, ply) {
+    const { moves, captured } = effects(board, ply.uci);
+    if (captured) board[captured[0]][captured[1]] = ".";
+    for (const [fr, fc, tr, tc] of moves) {
+      board[tr][tc] = board[fr][fc];
+      board[fr][fc] = ".";
+    }
+    if (ply.promotion) {
+      const [tr, tc] = at(ply.uci.slice(2, 4));
+      const white = board[tr][tc] === board[tr][tc].toUpperCase();
+      board[tr][tc] = white ? ply.promotion.toUpperCase() : ply.promotion;
+    }
+    return captured !== null;
+  }
+
+  function pieceElement(letter, x, y) {
+    const d = document.createElement("div");
+    d.className = "piece " + (letter === letter.toUpperCase() ? "white" : "black");
+    d.textContent = glyph[letter.toLowerCase()] + "︎";
+    d.style.left = x + "px";
+    d.style.top = y + "px";
+    return d;
+  }
+
+  // Draws the page as it looks t ms into the replay.
+  function render(t) {
+    t = ((t % duration) + duration) % duration;
+    const board = start.map((row) => row.split(""));
+    let last = null, done = 0, sliding = null, lastCaptureEnd = -Infinity;
+    for (const ply of plies) {
+      if (t >= ply.end) {
+        if (apply(board, ply)) lastCaptureEnd = ply.end; else lastCaptureEnd = -Infinity;
+        last = ply;
+        done += 1;
+      } else if (t >= ply.start) {
+        last = ply;
+        sliding = ply;
+        break;
+      } else {
+        break;
+      }
+    }
+
     const el = document.getElementById("board");
     el.innerHTML = "";
+    const highlighted = last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : [];
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const [sr, sc] = screen(r, c);
       const d = document.createElement("div");
-      const name = String.fromCharCode(97 + c) + (8 - r);
-      d.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (last.includes(name) ? " last" : "");
-      d.textContent = glyph[board[r][c]] || "";
+      d.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (highlighted.includes(name(r, c)) ? " last" : "");
+      d.style.left = sc * 64 + "px";
+      d.style.top = sr * 64 + "px";
       el.appendChild(d);
     }
-    document.getElementById("ply").textContent = ply;
-    document.getElementById("san").textContent = ply ? game[ply - 1][1] : "start";
+
+    let movingFrom = [], moving = [], pickerAt = null;
+    if (sliding) {
+      const { moves, captured } = effects(board, sliding.uci);
+      const f = Math.min(1, (t - sliding.start) / slide);
+      for (const [fr, fc, tr, tc] of moves) {
+        movingFrom.push(fr * 8 + fc);
+        const [a, b] = screen(fr, fc), [p, q] = screen(tr, tc);
+        moving.push([board[fr][fc], (b + (q - b) * f) * 64, (a + (p - a) * f) * 64]);
+      }
+      // The captured piece stays until the mover arrives.
+      if (captured && f === 1) board[captured[0]][captured[1]] = ".";
+      if (sliding.promotion && t >= sliding.slideEnd) pickerAt = moves[0].slice(2);
+    }
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (board[r][c] === "." || movingFrom.includes(r * 8 + c)) continue;
+      const [sr, sc] = screen(r, c);
+      el.appendChild(pieceElement(board[r][c], sc * 64, sr * 64));
+    }
+    for (const [letter, x, y] of moving) el.appendChild(pieceElement(letter, x, y));
+
+    if (pickerAt) {
+      // Four choices in a column from the promotion square towards the middle of the board.
+      const [tr, tc] = pickerAt, [sr, sc] = screen(tr, tc);
+      const white = moving[0][0] === "P";
+      const p = document.createElement("div");
+      p.className = "picker";
+      p.style.left = sc * 64 + "px";
+      p.style.top = (sr === 0 ? 0 : (sr - 3) * 64) + "px";
+      const choices = sr === 0 ? ["q", "r", "b", "n"] : ["n", "b", "r", "q"];
+      for (const letter of choices) p.appendChild(pieceElement(white ? letter.toUpperCase() : letter, 0, 0));
+      el.appendChild(p);
+    }
+    if (last && t - lastCaptureEnd < ring && !sliding) {
+      const [tr, tc] = at(last.uci.slice(2, 4)), [sr, sc] = screen(tr, tc);
+      const d = document.createElement("div");
+      d.className = "ring";
+      d.style.left = sc * 64 - 10 + "px";
+      d.style.top = sr * 64 - 10 + "px";
+      el.appendChild(d);
+    }
+
+    document.getElementById("ply").textContent = done;
+    document.getElementById("san").textContent = done ? plies[done - 1].san : "start";
   }
-  function step() {
-    if (ply === game.length) { reset(); render([]); return; }
-    const m = game[ply][0];
-    move(m.slice(0, 2), m.slice(2, 4));
-    if (m.length === 8) move(m.slice(4, 6), m.slice(6, 8));
-    ply += 1;
-    render([m.slice(0, 2), m.slice(2, 4)]);
+
+  window.nextply = { game: game.map((m) => m[0]), plies, duration, render };
+  render(0);
+  if (!navigator.webdriver && !new URLSearchParams(location.search).has("still")) {
+    const began = performance.now();
+    (function frame() {
+      render(performance.now() - began);
+      requestAnimationFrame(frame);
+    })();
   }
-  reset();
-  render([]);
-  setInterval(step, 2000);
 </script>
 </body>
 </html>
