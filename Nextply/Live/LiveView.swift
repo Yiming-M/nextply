@@ -229,9 +229,22 @@ private struct StatusLine: View {
             }
         }
         if let error = model.session.engineError {
-            return error
+            return ChessWords.engineProblem(error)
         }
         return nil
+    }
+
+    private static func reason(_ error: BoardImageError) -> String {
+        switch error {
+        case .imageTooSmall(let width, let height):
+            String(localized: "The box is \(width)×\(height) pixels; it must be at least 64×64. Redraw it around the whole board.")
+        case .notSquare(let width, let height):
+            String(localized: "The box is \(width)×\(height) pixels, too far from square for a chessboard. Redraw it around the whole board.")
+        case .drawingFailed:
+            String(localized: "The picture of the board couldn't be read.")
+        case .squaresNotFound:
+            String(localized: "Can't find the 8×8 squares. Redraw the box around the whole board.")
+        }
     }
 
     private var status: (title: String, detail: String?, color: Color) {
@@ -253,7 +266,7 @@ private struct StatusLine: View {
             break
         }
         if let error = model.session.imageError {
-            return (String(localized: "Can't read the board"), error, .orange)
+            return (String(localized: "Can't read the board"), Self.reason(error), .orange)
         }
         switch model.session.displayedStatus {
         case .synchronised, nil:

@@ -23,7 +23,7 @@ final class AnalysisModel {
     /// The latest analysis of the current position; nil until the first line arrives.
     private(set) var analysis: AnalysisUpdate?
     private(set) var isSearching = false
-    private(set) var engineError: String?
+    private(set) var engineError: EngineProblem?
 
     private let engine: any ChessEngine
     private var search: Task<Void, Never>?
@@ -105,7 +105,7 @@ final class AnalysisModel {
             enginePosition = try EnginePosition(start: start, moves: moves)
             game = try Game.replay(initialPosition: start, moves: moves)
         } catch {
-            engineError = "Position rejected: \(error)"
+            engineError = .positionRejected("\(error)")
             isSearching = false
             return
         }
@@ -126,7 +126,7 @@ final class AnalysisModel {
                 }
             } catch {
                 guard revision == self.revision else { return }
-                engineError = "Engine error: \(error)"
+                engineError = EngineProblem(searchError: error)
             }
             if revision == self.revision {
                 isSearching = false

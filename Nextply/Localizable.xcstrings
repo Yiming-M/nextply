@@ -283,6 +283,16 @@
         }
       }
     },
+    "Can't find the 8×8 squares. Redraw the box around the whole board.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 8×8 棋盘格。重新框住整个棋盘。"
+          }
+        }
+      }
+    },
     "Can't read the board": {
       "localizations": {
         "zh-Hans": {
@@ -299,6 +309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "画面"
+          }
+        }
+      }
+    },
+    "Capture ended: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面已中断：%@"
           }
         }
       }
@@ -465,6 +485,36 @@
         }
       }
     },
+    "Couldn't start capture: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法开始读取画面：%@"
+          }
+        }
+      }
+    },
+    "Couldn't stop capture: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法停止读取画面：%@"
+          }
+        }
+      }
+    },
+    "Couldn't switch windows: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法切换窗口：%@"
+          }
+        }
+      }
+    },
     "Debug builds only. Saves the board as PNG files in Fixtures/Recorded, which git ignores.": {
       "localizations": {
         "zh-Hans": {
@@ -521,6 +571,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "框住整个棋盘"
+          }
+        }
+      }
+    },
+    "Engine error: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎出错：%@"
           }
         }
       }
@@ -1033,6 +1093,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "框里不像棋盘，重新框住整个棋盘。"
+          }
+        }
+      }
+    },
+    "The box is %lld×%lld pixels, too far from square for a chessboard. Redraw it around the whole board.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框选区域是 %1$lld×%2$lld 像素，长宽差太多，不像棋盘。重新框住整个棋盘。"
+          }
+        }
+      }
+    },
+    "The box is %lld×%lld pixels; it must be at least 64×64. Redraw it around the whole board.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框选区域只有 %1$lld×%2$lld 像素，至少需要 64×64。重新框住整个棋盘。"
+          }
+        }
+      }
+    },
+    "The engine can't analyse this position: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎无法分析此局面：%@"
+          }
+        }
+      }
+    },
+    "The engine didn't start in time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎启动超时。"
+          }
+        }
+      }
+    },
+    "The engine doesn't support the %@ option.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎不支持 %@ 选项。"
+          }
+        }
+      }
+    },
+    "The engine reported an error: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎报错：%@"
+          }
+        }
+      }
+    },
+    "The engine took too long and was stopped. It will restart on the next search.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎计算超时，已停止。下次计算时会自动重启。"
+          }
+        }
+      }
+    },
+    "The engine was shut down.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎已关闭。"
+          }
+        }
+      }
+    },
+    "The picture of the board couldn't be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取棋盘画面。"
+          }
+        }
+      }
+    },
+    "The window picker failed: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "窗口选择器出错：%@"
+          }
+        }
+      }
+    },
+    "There are no legal moves to analyse.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可分析的合法着法。"
           }
         }
       }

@@ -74,3 +74,17 @@ public enum EngineError: Error, Equatable, Sendable {
     /// The engine was shut down while this search was waiting or running.
     case shutDown
 }
+
+/// Why the engine gave no analysis, kept as data so the app can put it in words.
+public enum EngineProblem: Sendable {
+    /// The game could not be set up for the engine, which only a bug causes; the rules library's reason.
+    case positionRejected(String)
+    /// The search failed with one of the engine's own errors.
+    case engine(EngineError)
+    /// The search failed with another error; its description.
+    case other(String)
+
+    public init(searchError error: any Error) {
+        self = (error as? EngineError).map(Self.engine) ?? .other("\(error)")
+    }
+}

@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
     # ArasanEmbedded supports Apple arm64 only.
     ARCHS: arm64
@@ -26,6 +26,11 @@ targets:
     platform: macOS
     sources:
       - path: Nextply
+      # The licence and third-party notices ship inside the app.
+      - path: LICENSE
+        buildPhase: resources
+      - path: THIRD_PARTY_NOTICES.md
+        buildPhase: resources
     dependencies:
       - package: NextplyKit
       - package: SwiftChessTools

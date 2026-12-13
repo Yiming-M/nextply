@@ -33,7 +33,7 @@ public final class LiveSession {
     public private(set) var calibrationFailure: (problem: CalibrationProblem, message: String)?
     public private(set) var tracker: MoveTracker?
     /// Why the latest board image could not be read.
-    public private(set) var imageError: String?
+    public private(set) var imageError: BoardImageError?
     /// Set when the tracker restarted on seeing a new game's starting position.
     public private(set) var newGameNotice: String?
 
@@ -51,7 +51,7 @@ public final class LiveSession {
     public private(set) var analysis: AnalysisUpdate?
     /// Whether the engine is thinking and the suggestion is not decided yet.
     public private(set) var isSearching = false
-    public private(set) var engineError: String?
+    public private(set) var engineError: EngineProblem?
 
     private let engine: any ChessEngine
     private let lineCount: Int
@@ -204,7 +204,7 @@ public final class LiveSession {
         case calibrated(BoardCalibration, CGImage, CGRect?)
         case notCalibrated(CalibrationProblem, String)
         case observed(BoardObservation, MoveTracker, MoveTracker.Change)
-        case unreadable(String)
+        case unreadable(BoardImageError)
         case nothing
     }
 
@@ -236,7 +236,7 @@ public final class LiveSession {
             do {
                 observation = try calibration.observe(image)
             } catch {
-                return .unreadable("\(error)")
+                return .unreadable(error)
             }
             time = at
         case .settle(let at):
@@ -275,8 +275,8 @@ public final class LiveSession {
             }
             updateAnalysis()
             scheduleSettle()
-        case .unreadable(let message):
-            imageError = message
+        case .unreadable(let error):
+            imageError = error
         case .nothing:
             break
         }
@@ -389,7 +389,7 @@ public final class LiveSession {
         do {
             position = try EnginePosition(start: tracker.start, moves: tracker.moves)
         } catch {
-            engineError = "Position rejected: \(error)"
+            engineError = .positionRejected("\(error)")
             return
         }
         isSearching = true
@@ -407,7 +407,7 @@ public final class LiveSession {
                 }
             } catch {
                 guard revision == self.searchRevision, isSearching else { return }
-                engineError = "Engine error: \(error)"
+                engineError = EngineProblem(searchError: error)
             }
             guard revision == self.searchRevision else { return }
             decide()

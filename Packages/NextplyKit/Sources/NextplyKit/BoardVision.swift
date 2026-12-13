@@ -115,7 +115,7 @@ struct BoardFeatures: Sendable {
     /// - Parameters:
     ///   - squares: where the 8×8 squares are, as fractions of the image (origin at the top left).
     ///   - reference: the luminance (0 to 1) of the board's plain squares; see `cellFeatures`.
-    init(image: CGImage, squares: CGRect, reference: Float) throws {
+    init(image: CGImage, squares: CGRect, reference: Float) throws(BoardImageError) {
         let side = 8 * Self.cellPixels
         let pixels = try Self.render(image, squares: squares, width: side, height: side)
         var cells: [[Float]] = []
@@ -140,7 +140,7 @@ struct BoardFeatures: Sendable {
 
     /// The `squares` part of the image scaled to `width`×`height` RGBA pixels, row 0 at the
     /// top; alpha is 0 where `squares` reaches outside the image.
-    static func render(_ image: CGImage, squares: CGRect, width: Int, height: Int) throws -> [UInt8] {
+    static func render(_ image: CGImage, squares: CGRect, width: Int, height: Int) throws(BoardImageError) -> [UInt8] {
         guard image.width >= 64, image.height >= 64 else {
             throw BoardImageError.imageTooSmall(width: image.width, height: image.height)
         }
@@ -596,7 +596,7 @@ public struct BoardCalibration: Sendable {
     }
 
     /// Costs for every cell and label of a board image.
-    public func observe(_ image: CGImage) throws -> BoardObservation {
+    public func observe(_ image: CGImage) throws(BoardImageError) -> BoardObservation {
         let features = try BoardFeatures(image: image, squares: squares, reference: reference)
         var costs = [Float](repeating: .infinity, count: 64 * SquareLabel.count)
         for cell in 0..<64 {

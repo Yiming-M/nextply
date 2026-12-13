@@ -81,6 +81,28 @@ enum ChessWords {
         }
     }
 
+    /// Why the engine gave no analysis.
+    static func engineProblem(_ problem: EngineProblem) -> String {
+        switch problem {
+        case .positionRejected(let reason):
+            String(localized: "The engine can't analyse this position: \(reason)")
+        case .engine(.noLegalMoves):
+            String(localized: "There are no legal moves to analyse.")
+        case .engine(.startupTimedOut):
+            String(localized: "The engine didn't start in time.")
+        case .engine(.searchTimedOut):
+            String(localized: "The engine took too long and was stopped. It will restart on the next search.")
+        case .engine(.unsupportedOption(let option)):
+            String(localized: "The engine doesn't support the \(option) option.")
+        case .engine(.engineReported(let text)):
+            String(localized: "The engine reported an error: \(text)")
+        case .engine(.shutDown):
+            String(localized: "The engine was shut down.")
+        case .other(let text):
+            String(localized: "Engine error: \(text)")
+        }
+    }
+
     /// A PGN of the game from `start` with `moves`.
     static func pgn(start: Position, moves: [Move], status: GameStatus) -> String {
         let date = Date.now.formatted(.iso8601.year().month().day()).replacingOccurrences(of: "-", with: ".")

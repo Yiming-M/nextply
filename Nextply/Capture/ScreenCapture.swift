@@ -98,7 +98,7 @@ final class ScreenCapture {
             try await stream.stopCapture()
             log.info("Capture stopped after \(self.framesReceived) frames")
         } catch {
-            state = .failed("Stopping capture failed: \(error.localizedDescription)")
+            state = .failed(String(localized: "Couldn't stop capture: \(error.localizedDescription)"))
         }
         // From here on the stream must deliver nothing; the receiver counts anything that still arrives.
         receiver?.captureEnded.store(true, ordering: .sequentiallyConsistent)
@@ -112,7 +112,7 @@ final class ScreenCapture {
                 try await stream.updateContentFilter(filter)
                 state = .capturing
             } catch {
-                await fail("Switching source failed: \(error.localizedDescription)")
+                await fail(String(localized: "Couldn't switch windows: \(error.localizedDescription)"))
             }
             return
         }
@@ -131,7 +131,7 @@ final class ScreenCapture {
             lateFrame: { [weak self] in self?.framesAfterStop += 1 },
             endedBySystem: { [weak self] message in
                 guard let self, self.stream != nil else { return }
-                Task { await self.fail("Capture ended: \(message)") }
+                Task { await self.fail(String(localized: "Capture ended: \(message)")) }
             }
         )
         let stream = SCStream(filter: filter, configuration: configuration, delegate: receiver)
@@ -145,7 +145,7 @@ final class ScreenCapture {
             state = .capturing
             log.info("Capture started, \(configuration.width)x\(configuration.height) px")
         } catch {
-            await fail("Starting capture failed: \(error.localizedDescription)")
+            await fail(String(localized: "Couldn't start capture: \(error.localizedDescription)"))
         }
     }
 
@@ -316,6 +316,6 @@ private final class PickerObserver: NSObject, SCContentSharingPickerObserver, Se
     }
 
     func contentSharingPickerStartDidFailWithError(_ error: any Error) {
-        Task { @MainActor in await self.capture?.fail("Picker failed: \(error.localizedDescription)") }
+        Task { @MainActor in await self.capture?.fail(String(localized: "The window picker failed: \(error.localizedDescription)")) }
     }
 }

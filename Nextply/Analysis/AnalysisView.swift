@@ -150,7 +150,7 @@ private struct AnalysisPanel: View {
                 Spacer()
             }
             if let error = model.engineError {
-                Text(verbatim: error).foregroundStyle(.red).font(.caption)
+                Text(verbatim: ChessWords.engineProblem(error)).foregroundStyle(.red).font(.caption)
             }
         }
     }

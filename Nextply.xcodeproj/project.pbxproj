@@ -11,6 +11,7 @@
 		1BABC9BA82B5450E8D33C518 /* AnalysisModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0BE9123040B86442344C51 /* AnalysisModel.swift */; };
 		20EC36D70E6E02736B37C52C /* FrameRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD06E5026FE230E0439288F /* FrameRecorder.swift */; };
 		343F8A99BA818EFE82644DF4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2D4EA2C0E6F79C2306FBFAE4 /* Assets.xcassets */; };
+		368DD7AF2AE576FA054366A6 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = 4D0A0A30966DCB7578934F67 /* THIRD_PARTY_NOTICES.md */; };
 		3767A80BB0410E00BFB4E5D7 /* ChessWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78C5C88B9AB9D12EB100D27 /* ChessWords.swift */; };
 		386AE939C1D8C72C8489A017 /* BoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4E65646D2EC15D719C71E3E /* BoardView.swift */; };
 		39B4B8AE97311C5568BB10D5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */; };
@@ -22,6 +23,8 @@
 		8ACB9DF33F32C76E89ACB20F /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */; };
 		9D03DE464AE557C64EDF377E /* BoardWithEvaluation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */; };
 		AE39508D7D9AB98F5A3B8059 /* NextplyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */; };
+		AF2642CF30AAB47048696EC9 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 9B52BF31232D5ADC6AD50502 /* LICENSE */; };
+		D58AD7D63E52B0FF9F6BBED5 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = D73B2BD5587BDF9A89F9808A /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,13 +32,16 @@
 		18961787106124791803D872 /* NextplyKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextplyKit; path = Packages/NextplyKit; sourceTree = SOURCE_ROOT; };
 		2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardWithEvaluation.swift; sourceTree = "<group>"; };
 		2D4EA2C0E6F79C2306FBFAE4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4D0A0A30966DCB7578934F67 /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
 		4D0BE9123040B86442344C51 /* AnalysisModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisModel.swift; sourceTree = "<group>"; };
 		5C1057706E868EC9456242EE /* Nextply.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nextply.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8EEBE0E78154876AAEE7E82D /* LiveModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveModel.swift; sourceTree = "<group>"; };
+		9B52BF31232D5ADC6AD50502 /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		B932D26728F66E4F6F93F8AA /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
 		BDD06E5026FE230E0439288F /* FrameRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameRecorder.swift; sourceTree = "<group>"; };
 		C78C5C88B9AB9D12EB100D27 /* ChessWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessWords.swift; sourceTree = "<group>"; };
 		D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextplyApp.swift; sourceTree = "<group>"; };
+		D73B2BD5587BDF9A89F9808A /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		E98D111F84754980A258AC1F /* ScreenCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCapture.swift; sourceTree = "<group>"; };
 		ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		F4E65646D2EC15D719C71E3E /* BoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardView.swift; sourceTree = "<group>"; };
@@ -67,6 +73,8 @@
 		08841EFA7674551B7FD854EC = {
 			isa = PBXGroup;
 			children = (
+				9B52BF31232D5ADC6AD50502 /* LICENSE */,
+				4D0A0A30966DCB7578934F67 /* THIRD_PARTY_NOTICES.md */,
 				D6E9B89CE80EC1FBCF423C82 /* Nextply */,
 				B2FA2627EB4CC49511090B80 /* Packages */,
 				BA506F0E17B4B550A7F38D46 /* Products */,
@@ -111,6 +119,7 @@
 		D6E9B89CE80EC1FBCF423C82 /* Nextply */ = {
 			isa = PBXGroup;
 			children = (
+				D73B2BD5587BDF9A89F9808A /* AppIcon.icon */,
 				2D4EA2C0E6F79C2306FBFAE4 /* Assets.xcassets */,
 				ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */,
 				D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */,
@@ -200,8 +209,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D58AD7D63E52B0FF9F6BBED5 /* AppIcon.icon in Resources */,
 				343F8A99BA818EFE82644DF4 /* Assets.xcassets in Resources */,
+				AF2642CF30AAB47048696EC9 /* LICENSE in Resources */,
 				39B4B8AE97311C5568BB10D5 /* Localizable.xcstrings in Resources */,
+				368DD7AF2AE576FA054366A6 /* THIRD_PARTY_NOTICES.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,7 +290,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -369,7 +381,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
