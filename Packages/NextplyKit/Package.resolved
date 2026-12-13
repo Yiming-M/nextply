@@ -1,0 +1,24 @@
+{
+  "originHash" : "42258a2fc94baadd2efde22eeaebfe3cb0ff4f9f1290d5c6606d48f8c0d6d402",
+  "pins" : [
+    {
+      "identity" : "arasanembedded",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Trickfest/ArasanEmbedded.git",
+      "state" : {
+        "revision" : "7d19d3384575fd6c5d28fa633caa4543bba05a41",
+        "version" : "1.8.0"
+      }
+    },
+    {
+      "identity" : "swiftchesstools",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Trickfest/SwiftChessTools.git",
+      "state" : {
+        "revision" : "782a52d28e833cfb3471352cafc5c9d3841fd6ec",
+        "version" : "1.5.0"
+      }
+    }
+  ],
+  "version" : 3
+}
