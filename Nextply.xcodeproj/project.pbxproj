@@ -1,0 +1,419 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0C7BCF7308C11CEE7CEBFED1 /* ChessUCI in Frameworks */ = {isa = PBXBuildFile; productRef = 5EA7B3CD199367A4C47670E4 /* ChessUCI */; };
+		1BABC9BA82B5450E8D33C518 /* AnalysisModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0BE9123040B86442344C51 /* AnalysisModel.swift */; };
+		20EC36D70E6E02736B37C52C /* FrameRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD06E5026FE230E0439288F /* FrameRecorder.swift */; };
+		63239602E7AE47B0D97B9C54 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = D92F9AA590D449374F8D864B /* ChessCore */; };
+		72BD5D1511A75F7D17636326 /* NextplyKit in Frameworks */ = {isa = PBXBuildFile; productRef = B83AABCE0A9900D88A70D8A9 /* NextplyKit */; };
+		77333196C7A9AA00CE1EF74A /* ChessUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5340E42B378DC1E44EEBFEA3 /* ChessUI */; };
+		78B2499A0A5B9ED800F03D4B /* ScreenCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98D111F84754980A258AC1F /* ScreenCapture.swift */; };
+		8ACB9DF33F32C76E89ACB20F /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */; };
+		AE39508D7D9AB98F5A3B8059 /* NextplyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */; };
+		D177F5C855CCFCBCC7C8DF02 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD1E8A770CEF4C05E8D6F26 /* CaptureView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
+		18961787106124791803D872 /* NextplyKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextplyKit; path = Packages/NextplyKit; sourceTree = SOURCE_ROOT; };
+		4D0BE9123040B86442344C51 /* AnalysisModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisModel.swift; sourceTree = "<group>"; };
+		5C1057706E868EC9456242EE /* Nextply.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nextply.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BDD06E5026FE230E0439288F /* FrameRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameRecorder.swift; sourceTree = "<group>"; };
+		D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextplyApp.swift; sourceTree = "<group>"; };
+		E98D111F84754980A258AC1F /* ScreenCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCapture.swift; sourceTree = "<group>"; };
+		FFD1E8A770CEF4C05E8D6F26 /* CaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C292D7964037E01E58209B5E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				72BD5D1511A75F7D17636326 /* NextplyKit in Frameworks */,
+				63239602E7AE47B0D97B9C54 /* ChessCore in Frameworks */,
+				0C7BCF7308C11CEE7CEBFED1 /* ChessUCI in Frameworks */,
+				77333196C7A9AA00CE1EF74A /* ChessUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		08841EFA7674551B7FD854EC = {
+			isa = PBXGroup;
+			children = (
+				D6E9B89CE80EC1FBCF423C82 /* Nextply */,
+				B2FA2627EB4CC49511090B80 /* Packages */,
+				BA506F0E17B4B550A7F38D46 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2EEDDE8F1429319BD97BA8C0 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				FFD1E8A770CEF4C05E8D6F26 /* CaptureView.swift */,
+				BDD06E5026FE230E0439288F /* FrameRecorder.swift */,
+				E98D111F84754980A258AC1F /* ScreenCapture.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		B2FA2627EB4CC49511090B80 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				18961787106124791803D872 /* NextplyKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		BA506F0E17B4B550A7F38D46 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5C1057706E868EC9456242EE /* Nextply.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D6E9B89CE80EC1FBCF423C82 /* Nextply */ = {
+			isa = PBXGroup;
+			children = (
+				D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */,
+				FDFAC203FF207E555B399E1E /* Analysis */,
+				2EEDDE8F1429319BD97BA8C0 /* Capture */,
+			);
+			path = Nextply;
+			sourceTree = "<group>";
+		};
+		FDFAC203FF207E555B399E1E /* Analysis */ = {
+			isa = PBXGroup;
+			children = (
+				4D0BE9123040B86442344C51 /* AnalysisModel.swift */,
+				00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */,
+			);
+			path = Analysis;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		647C2E4BC6CB263B95C4499C /* Nextply */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6F93257201404516C98D34A8 /* Build configuration list for PBXNativeTarget "Nextply" */;
+			buildPhases = (
+				133991A1C9229D58A895FC12 /* Sources */,
+				C292D7964037E01E58209B5E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Nextply;
+			packageProductDependencies = (
+				B83AABCE0A9900D88A70D8A9 /* NextplyKit */,
+				D92F9AA590D449374F8D864B /* ChessCore */,
+				5EA7B3CD199367A4C47670E4 /* ChessUCI */,
+				5340E42B378DC1E44EEBFEA3 /* ChessUI */,
+			);
+			productName = Nextply;
+			productReference = 5C1057706E868EC9456242EE /* Nextply.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7CA27B0E77912ADA7D58DBC6 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					647C2E4BC6CB263B95C4499C = {
+						DevelopmentTeam = HDAN4H956L;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 007EA9AB0658890041543ADE /* Build configuration list for PBXProject "Nextply" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 08841EFA7674551B7FD854EC;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				3963F8D25B3D042AC708F68A /* XCRemoteSwiftPackageReference "SwiftChessTools" */,
+				9D62A269B0D13508E9EFD3FC /* XCLocalSwiftPackageReference "Packages/NextplyKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BA506F0E17B4B550A7F38D46 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				647C2E4BC6CB263B95C4499C /* Nextply */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		133991A1C9229D58A895FC12 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1BABC9BA82B5450E8D33C518 /* AnalysisModel.swift in Sources */,
+				8ACB9DF33F32C76E89ACB20F /* AnalysisView.swift in Sources */,
+				D177F5C855CCFCBCC7C8DF02 /* CaptureView.swift in Sources */,
+				20EC36D70E6E02736B37C52C /* FrameRecorder.swift in Sources */,
+				AE39508D7D9AB98F5A3B8059 /* NextplyApp.swift in Sources */,
+				78B2499A0A5B9ED800F03D4B /* ScreenCapture.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		590DA2F205AD55583B6F6E1F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = HDAN4H956L;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		6FE8E5090CC777334D677208 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Nextply;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Yiming Ma. GPL-3.0.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.yiming-m.nextply";
+				PRODUCT_NAME = Nextply;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		98D2565EB26BF3F1FB851548 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = HDAN4H956L;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B50E445F32E24983D86B0ED6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Nextply;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Yiming Ma. GPL-3.0.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.yiming-m.nextply";
+				PRODUCT_NAME = Nextply;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		007EA9AB0658890041543ADE /* Build configuration list for PBXProject "Nextply" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				98D2565EB26BF3F1FB851548 /* Debug */,
+				590DA2F205AD55583B6F6E1F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6F93257201404516C98D34A8 /* Build configuration list for PBXNativeTarget "Nextply" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FE8E5090CC777334D677208 /* Debug */,
+				B50E445F32E24983D86B0ED6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		9D62A269B0D13508E9EFD3FC /* XCLocalSwiftPackageReference "Packages/NextplyKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/NextplyKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		3963F8D25B3D042AC708F68A /* XCRemoteSwiftPackageReference "SwiftChessTools" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Trickfest/SwiftChessTools.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.5.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5340E42B378DC1E44EEBFEA3 /* ChessUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3963F8D25B3D042AC708F68A /* XCRemoteSwiftPackageReference "SwiftChessTools" */;
+			productName = ChessUI;
+		};
+		5EA7B3CD199367A4C47670E4 /* ChessUCI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3963F8D25B3D042AC708F68A /* XCRemoteSwiftPackageReference "SwiftChessTools" */;
+			productName = ChessUCI;
+		};
+		B83AABCE0A9900D88A70D8A9 /* NextplyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NextplyKit;
+		};
+		D92F9AA590D449374F8D864B /* ChessCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3963F8D25B3D042AC708F68A /* XCRemoteSwiftPackageReference "SwiftChessTools" */;
+			productName = ChessCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 7CA27B0E77912ADA7D58DBC6 /* Project object */;
+}

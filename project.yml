@@ -1,0 +1,58 @@
+# XcodeGen spec for Nextply.xcodeproj. After editing, regenerate with `xcodegen generate`.
+name: Nextply
+options:
+  bundleIdPrefix: io.github.yiming-m
+  deploymentTarget:
+    macOS: "27.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # ArasanEmbedded supports Apple arm64 only.
+    ARCHS: arm64
+    DEVELOPMENT_TEAM: HDAN4H956L
+    CODE_SIGN_STYLE: Automatic
+packages:
+  NextplyKit:
+    path: Packages/NextplyKit
+  SwiftChessTools:
+    url: https://github.com/Trickfest/SwiftChessTools.git
+    exactVersion: 1.5.0
+targets:
+  Nextply:
+    type: application
+    platform: macOS
+    sources:
+      - path: Nextply
+    dependencies:
+      - package: NextplyKit
+      - package: SwiftChessTools
+        product: ChessCore
+      - package: SwiftChessTools
+        product: ChessUCI
+      - package: SwiftChessTools
+        product: ChessUI
+    settings:
+      base:
+        PRODUCT_NAME: Nextply
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.yiming-m.nextply
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Nextply
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.board-games
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Yiming Ma. GPL-3.0."
+        # Needed for notarization. No App Sandbox: the Debug frame recorder writes
+        # into the repository, which a sandboxed app could only do via a file panel.
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+schemes:
+  Nextply:
+    build:
+      targets:
+        Nextply: all
+    run:
+      config: Debug
+    archive:
+      config: Release

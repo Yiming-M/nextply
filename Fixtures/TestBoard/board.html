@@ -1,0 +1,65 @@
+<!doctype html>
+<!--
+  Nextply capture test board: an original, self-contained page (no network, no
+  third-party art) for exercising the capture probe. It replays a short game in a
+  loop, one move every two seconds, so captured frames keep changing.
+  Open it in a browser with: open -g -a Safari Fixtures/TestBoard/board.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nextply test board</title>
+<style>
+  body { margin: 0; padding: 40px; background: #f2efe8; font: 16px -apple-system, sans-serif; color: #333; }
+  #board { display: grid; grid-template-columns: repeat(8, 64px); grid-template-rows: repeat(8, 64px);
+           width: 512px; border: 6px solid #5b4636; margin-top: 16px; }
+  .sq { display: flex; align-items: center; justify-content: center; font-size: 48px; line-height: 1; }
+  .light { background: #ecd9b9; }
+  .dark { background: #ae8a68; }
+  .last { box-shadow: inset 0 0 0 4px rgba(255, 220, 0, 0.75); }
+</style>
+</head>
+<body>
+<div>Nextply test board. Move <span id="ply">0</span>: <span id="san">start</span></div>
+<div id="board"></div>
+<script>
+  const glyph = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  const start = ["rnbqkbnr", "pppppppp", "........", "........", "........", "........", "PPPPPPPP", "RNBQKBNR"];
+  // 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 (castling moves king and rook).
+  const game = [["e2e4", "e4"], ["e7e5", "e5"], ["g1f3", "Nf3"], ["b8c6", "Nc6"], ["f1b5", "Bb5"],
+                ["a7a6", "a6"], ["b5a4", "Ba4"], ["g8f6", "Nf6"], ["e1g1h1f1", "O-O"], ["f8e7", "Be7"]];
+  let board, ply;
+  const square = (s) => [8 - Number(s[1]), s.charCodeAt(0) - 97];
+  function reset() { board = start.map((row) => row.split("")); ply = 0; }
+  function move(from, to) {
+    const [fr, fc] = square(from), [tr, tc] = square(to);
+    board[tr][tc] = board[fr][fc];
+    board[fr][fc] = ".";
+  }
+  function render(last) {
+    const el = document.getElementById("board");
+    el.innerHTML = "";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const d = document.createElement("div");
+      const name = String.fromCharCode(97 + c) + (8 - r);
+      d.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (last.includes(name) ? " last" : "");
+      d.textContent = glyph[board[r][c]] || "";
+      el.appendChild(d);
+    }
+    document.getElementById("ply").textContent = ply;
+    document.getElementById("san").textContent = ply ? game[ply - 1][1] : "start";
+  }
+  function step() {
+    if (ply === game.length) { reset(); render([]); return; }
+    const m = game[ply][0];
+    move(m.slice(0, 2), m.slice(2, 4));
+    if (m.length === 8) move(m.slice(4, 6), m.slice(6, 8));
+    ply += 1;
+    render([m.slice(0, 2), m.slice(2, 4)]);
+  }
+  reset();
+  render([]);
+  setInterval(step, 2000);
+</script>
+</body>
+</html>
