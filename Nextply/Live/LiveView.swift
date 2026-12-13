@@ -1,6 +1,5 @@
 import ChessCore
 import ChessUCI
-import ChessUI
 import NextplyKit
 import SwiftUI
 
@@ -136,7 +135,14 @@ private struct BoardPane: View {
     }
 
     private var trackedBoard: some View {
-        BoardWithEvaluation(board: model.board, score: model.session.shownAnalysis?.lines.first?.score)
+        let tracker = model.session.tracker
+        return BoardWithEvaluation(
+            position: tracker?.position ?? .standard,
+            lastMove: tracker?.moves.last,
+            arrow: model.session.suggestedMove,
+            bottom: tracker?.orientation.bottomColor ?? .white,
+            score: model.session.shownAnalysis?.lines.first?.score
+        )
     }
 
 #if DEBUG

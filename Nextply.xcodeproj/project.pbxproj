@@ -10,13 +10,14 @@
 		0C7BCF7308C11CEE7CEBFED1 /* ChessUCI in Frameworks */ = {isa = PBXBuildFile; productRef = 5EA7B3CD199367A4C47670E4 /* ChessUCI */; };
 		1BABC9BA82B5450E8D33C518 /* AnalysisModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0BE9123040B86442344C51 /* AnalysisModel.swift */; };
 		20EC36D70E6E02736B37C52C /* FrameRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD06E5026FE230E0439288F /* FrameRecorder.swift */; };
+		343F8A99BA818EFE82644DF4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2D4EA2C0E6F79C2306FBFAE4 /* Assets.xcassets */; };
 		3767A80BB0410E00BFB4E5D7 /* ChessWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78C5C88B9AB9D12EB100D27 /* ChessWords.swift */; };
+		386AE939C1D8C72C8489A017 /* BoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4E65646D2EC15D719C71E3E /* BoardView.swift */; };
 		39B4B8AE97311C5568BB10D5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */; };
 		62C291799F6740B83185F917 /* LiveModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EEBE0E78154876AAEE7E82D /* LiveModel.swift */; };
 		63239602E7AE47B0D97B9C54 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = D92F9AA590D449374F8D864B /* ChessCore */; };
 		68CCAF3075D31F917EE83C05 /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B932D26728F66E4F6F93F8AA /* LiveView.swift */; };
 		72BD5D1511A75F7D17636326 /* NextplyKit in Frameworks */ = {isa = PBXBuildFile; productRef = B83AABCE0A9900D88A70D8A9 /* NextplyKit */; };
-		77333196C7A9AA00CE1EF74A /* ChessUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5340E42B378DC1E44EEBFEA3 /* ChessUI */; };
 		78B2499A0A5B9ED800F03D4B /* ScreenCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98D111F84754980A258AC1F /* ScreenCapture.swift */; };
 		8ACB9DF33F32C76E89ACB20F /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */; };
 		9D03DE464AE557C64EDF377E /* BoardWithEvaluation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */; };
@@ -27,6 +28,7 @@
 		00CE37C184DE1AFB86CC7020 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
 		18961787106124791803D872 /* NextplyKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextplyKit; path = Packages/NextplyKit; sourceTree = SOURCE_ROOT; };
 		2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardWithEvaluation.swift; sourceTree = "<group>"; };
+		2D4EA2C0E6F79C2306FBFAE4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4D0BE9123040B86442344C51 /* AnalysisModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisModel.swift; sourceTree = "<group>"; };
 		5C1057706E868EC9456242EE /* Nextply.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nextply.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8EEBE0E78154876AAEE7E82D /* LiveModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveModel.swift; sourceTree = "<group>"; };
@@ -36,6 +38,7 @@
 		D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextplyApp.swift; sourceTree = "<group>"; };
 		E98D111F84754980A258AC1F /* ScreenCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCapture.swift; sourceTree = "<group>"; };
 		ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		F4E65646D2EC15D719C71E3E /* BoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -46,7 +49,6 @@
 				72BD5D1511A75F7D17636326 /* NextplyKit in Frameworks */,
 				63239602E7AE47B0D97B9C54 /* ChessCore in Frameworks */,
 				0C7BCF7308C11CEE7CEBFED1 /* ChessUCI in Frameworks */,
-				77333196C7A9AA00CE1EF74A /* ChessUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -83,6 +85,7 @@
 		8B54DCD3435B694A2B16FB50 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				F4E65646D2EC15D719C71E3E /* BoardView.swift */,
 				2A0586DCA08E591CFD653F47 /* BoardWithEvaluation.swift */,
 				C78C5C88B9AB9D12EB100D27 /* ChessWords.swift */,
 			);
@@ -108,6 +111,7 @@
 		D6E9B89CE80EC1FBCF423C82 /* Nextply */ = {
 			isa = PBXGroup;
 			children = (
+				2D4EA2C0E6F79C2306FBFAE4 /* Assets.xcassets */,
 				ED34C7EBA9A1E6A11C651FFC /* Localizable.xcstrings */,
 				D3E60BD1992B8C7B7EE983A4 /* NextplyApp.swift */,
 				FDFAC203FF207E555B399E1E /* Analysis */,
@@ -147,7 +151,6 @@
 				B83AABCE0A9900D88A70D8A9 /* NextplyKit */,
 				D92F9AA590D449374F8D864B /* ChessCore */,
 				5EA7B3CD199367A4C47670E4 /* ChessUCI */,
-				5340E42B378DC1E44EEBFEA3 /* ChessUI */,
 			);
 			productName = Nextply;
 			productReference = 5C1057706E868EC9456242EE /* Nextply.app */;
@@ -197,6 +200,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				343F8A99BA818EFE82644DF4 /* Assets.xcassets in Resources */,
 				39B4B8AE97311C5568BB10D5 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -210,6 +214,7 @@
 			files = (
 				1BABC9BA82B5450E8D33C518 /* AnalysisModel.swift in Sources */,
 				8ACB9DF33F32C76E89ACB20F /* AnalysisView.swift in Sources */,
+				386AE939C1D8C72C8489A017 /* BoardView.swift in Sources */,
 				9D03DE464AE557C64EDF377E /* BoardWithEvaluation.swift in Sources */,
 				3767A80BB0410E00BFB4E5D7 /* ChessWords.swift in Sources */,
 				20EC36D70E6E02736B37C52C /* FrameRecorder.swift in Sources */,
@@ -442,11 +447,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		5340E42B378DC1E44EEBFEA3 /* ChessUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 3963F8D25B3D042AC708F68A /* XCRemoteSwiftPackageReference "SwiftChessTools" */;
-			productName = ChessUI;
-		};
 		5EA7B3CD199367A4C47670E4 /* ChessUCI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 3963F8D25B3D042AC708F68A /* XCRemoteSwiftPackageReference "SwiftChessTools" */;

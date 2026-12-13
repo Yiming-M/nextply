@@ -52,8 +52,6 @@ public final class LiveSession {
     /// Whether the engine is thinking and the suggestion is not decided yet.
     public private(set) var isSearching = false
     public private(set) var engineError: String?
-    /// Called after every change of the tracked game, its status or the analysis.
-    public var onChange: (() -> Void)?
 
     private let engine: any ChessEngine
     private let lineCount: Int
@@ -168,7 +166,6 @@ public final class LiveSession {
         settle?.cancel()
         settle = nil
         stopSearch()
-        onChange?()
     }
 
     private func enqueue(_ work: Work) {
@@ -267,7 +264,6 @@ public final class LiveSession {
             enqueue(.image(image, ContinuousClock.now - origin, region))
         case .notCalibrated(let problem, let message):
             calibrationFailure = (problem, message)
-            onChange?()
         case .observed(let observation, let updated, let change):
             imageError = nil
             latestObservation = observation
@@ -281,7 +277,6 @@ public final class LiveSession {
             scheduleSettle()
         case .unreadable(let message):
             imageError = message
-            onChange?()
         case .nothing:
             break
         }
@@ -385,7 +380,6 @@ public final class LiveSession {
         if isSuggesting, searchRevision == nil, let tracker {
             startSearch(for: tracker)
         }
-        onChange?()
     }
 
     private func startSearch(for tracker: MoveTracker) {
@@ -439,7 +433,6 @@ public final class LiveSession {
         pendingAnalysis = nil
         search?.cancel()
         decision?.cancel()
-        onChange?()
     }
 
     private func stopSearch() {

@@ -1,6 +1,4 @@
 import ChessCore
-import ChessUCI
-import ChessUI
 import NextplyKit
 import SwiftUI
 
@@ -11,7 +9,14 @@ struct AnalysisView: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 10) {
-                BoardWithEvaluation(board: model.board, score: model.analysis?.lines.first?.score) { model.play($0) }
+                BoardWithEvaluation(
+                    position: model.position,
+                    lastMove: model.moves.last,
+                    arrow: model.suggestedMove,
+                    bottom: model.bottom,
+                    score: model.analysis?.lines.first?.score,
+                    onMove: model.play
+                )
                 HStack {
                     Button("Undo", systemImage: "arrow.uturn.backward", action: model.undo)
                         .keyboardShortcut("z", modifiers: .command)
@@ -147,15 +152,6 @@ private struct AnalysisPanel: View {
             if let error = model.engineError {
                 Text(verbatim: error).foregroundStyle(.red).font(.caption)
             }
-        }
-    }
-}
-
-extension UCIWhiteScore {
-    var evaluation: ChessEvaluation {
-        switch self {
-        case .centipawns(let centipawns): .centipawns(centipawns)
-        case .mate(let moves, let side): .mate(moves: moves, side: side)
         }
     }
 }

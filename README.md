@@ -84,6 +84,7 @@ Nextply/                 the macOS app (SwiftUI)
   Analysis/              manual analysis: board, FEN, engine suggestions
   Capture/               screen capture and the Debug-only frame recorder
   Shared/                chess wording, copying, the board with its evaluation bar
+  Assets.xcassets        piece artwork (mpchess, GPL-3.0-or-later; see THIRD_PARTY_NOTICES.md)
   Localizable.xcstrings  the UI's strings: English and Simplified Chinese
 Packages/NextplyKit/     board recognition, move tracker, live session, engine protocol,
                          Arasan integration, text formatting, tests

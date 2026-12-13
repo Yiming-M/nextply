@@ -1,5 +1,4 @@
 import ChessCore
-import ChessUI
 import NextplyKit
 import Observation
 
@@ -11,7 +10,8 @@ final class AnalysisModel {
     static let searchLimit = SearchLimit.moveTime(.seconds(1))
     static let lineCount = 3
 
-    let board = ChessBoardModel(fen: Position.standardStartingFEN, boardTheme: .classicGreen, interactionMode: .legalMovesOnly)
+    /// The colour at the bottom of the board.
+    private(set) var bottom = PieceColor.white
     var fenText = Position.standardStartingFEN
     private(set) var fenError: String?
 
@@ -70,9 +70,9 @@ final class AnalysisModel {
         }
     }
 
-    func play(_ attempt: ChessBoardMoveAttempt) {
-        guard attempt.isLegal else { return }
-        moves.append(attempt.move)
+    /// Plays a legal move from the current position.
+    func play(_ move: Move) {
+        moves.append(move)
         positionChanged()
     }
 
@@ -89,7 +89,7 @@ final class AnalysisModel {
     }
 
     func flipBoard() {
-        board.perspective = board.perspective.opposite
+        bottom = bottom.opposite
     }
 
     private func positionChanged() {
@@ -98,7 +98,6 @@ final class AnalysisModel {
         search = nil
         analysis = nil
         engineError = nil
-        board.arrows = []
 
         let enginePosition: EnginePosition
         do {
@@ -110,7 +109,6 @@ final class AnalysisModel {
             isSearching = false
             return
         }
-        board.setGame(game)
         fenText = FENSerializer().fen(from: game.position)
 
         guard !game.legalMoves.isEmpty else {
@@ -124,7 +122,7 @@ final class AnalysisModel {
             do {
                 for try await update in stream {
                     guard revision == self.revision else { return }
-                    show(update)
+                    analysis = update
                 }
             } catch {
                 guard revision == self.revision else { return }
@@ -133,14 +131,6 @@ final class AnalysisModel {
             if revision == self.revision {
                 isSearching = false
             }
-        }
-    }
-
-    private func show(_ update: AnalysisUpdate) {
-        analysis = update
-        if let move = suggestedMove,
-           let arrow = ChessBoardArrow(from: move.from.coordinate, to: move.to.coordinate, style: .primarySuggestion) {
-            board.arrows = [arrow]
         }
     }
 }

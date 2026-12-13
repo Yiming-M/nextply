@@ -32,8 +32,6 @@ targets:
         product: ChessCore
       - package: SwiftChessTools
         product: ChessUCI
-      - package: SwiftChessTools
-        product: ChessUI
     settings:
       base:
         PRODUCT_NAME: Nextply

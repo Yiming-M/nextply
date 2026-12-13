@@ -1,8 +1,8 @@
 # Third-party notices
 
 Nextply is licensed under GPL-3.0 (see `LICENSE`). It builds in the components
-below, each under its own permissive licence. Their notices must ship with every
-source and binary distribution of Nextply.
+below, each under its own licence. Their notices must ship with every source and
+binary distribution of Nextply.
 
 Pinned versions (see `Packages/NextplyKit/Package.resolved`):
 
@@ -11,8 +11,13 @@ Pinned versions (see `Packages/NextplyKit/Package.resolved`):
   `arasanv11-20261205.nnue` (35,217,152 bytes, SHA-256
   8c0299586f84a3366cbc7e1dd302fcc4faa9f3b238cee3aa5651f6e25400c635), and Fathom at
   c9c6fef0dddc05d2e242c183acf5833149ab676d.
-- SwiftChessTools 1.5.0 (revision 782a52d28e833cfb3471352cafc5c9d3841fd6ec): ChessCore,
-  ChessUCI and ChessUI, including the piece images ChessUI bundles.
+- SwiftChessTools 1.5.0 (revision 782a52d28e833cfb3471352cafc5c9d3841fd6ec): ChessCore
+  and ChessUCI.
+
+Artwork in the app's asset catalogue:
+
+- The mpchess chess pieces, from Lichess (lila) at commit
+  5b44d719ec5913dd62aa965f4b8d21e60a00c2c1, in `Nextply/Assets.xcassets/Pieces`.
 
 ## ArasanEmbedded
 
@@ -141,6 +146,8 @@ SOFTWARE.
 ### SwiftChessTools' own third-party notices
 
 The following is SwiftChessTools' `NOTICE.md`, reproduced verbatim apart from heading levels.
+Nextply no longer builds in ChessUI, so the ChessboardKit and piece-asset entries below
+do not apply to it; the notice is kept whole as published.
 
 ### ChessKit
 
@@ -231,3 +238,16 @@ ChessUI bundles normalized PNG derivatives of the following piece assets:
   - Source: original generated artwork created for SwiftChessTools.
   - Notes: bundled as normalized transparent PNG derivatives of a generated
     monochrome Sports sprite sheet.
+
+## mpchess chess pieces
+
+https://github.com/lichess-org/lila/tree/5b44d719ec5913dd62aa965f4b8d21e60a00c2c1/public/piece/mpchess
+
+The twelve piece drawings (`wK.svg` to `bP.svg`) are by Maxime Chupin
+(https://github.com/chupinmaxime), who added them to Lichess in pull requests
+lichess-org/lila#12698 and #12705. Lichess's `COPYING.md` lists `public/piece/mpchess`
+under GPLv3 or later (that entry was added by the author in #12705). Nextply uses them
+under GPL-3.0; the full text is in `LICENSE`.
+
+Modified for Nextply: the black fills and outlines (`#000` and the near-black `#000002`
+to `#000004`) are changed to `#1f2329`. The shapes are unchanged.
