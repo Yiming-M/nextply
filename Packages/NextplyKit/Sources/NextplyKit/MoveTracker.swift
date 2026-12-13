@@ -173,16 +173,25 @@ public struct MoveTracker: Sendable {
         return AnalysisText.line(sequence, from: position)
     }
 
-    /// The score of the board after a candidate move. When the move mates, the
-    /// mated king's square is left out: Duolingo draws that king shattered.
+    /// The score of the board after a candidate move. When the move ends the
+    /// game, Duolingo covers the bottom row of the board with its result banner
+    /// and, on checkmate, draws the mated king shattered. For such a move, the
+    /// squares of the bottom row that read as empty (covered) and the mated king's
+    /// square are left out, if they are the only ones that do not fit.
     private static func score(_ game: Game, _ evidence: SquareEvidence, _ settings: Settings) -> SquareEvidence.Score {
         let board = game.position.board
         let score = evidence.score(board, settings)
-        guard !score.fits, score.misfits.count == 1,
-              board[score.misfits[0]] == Piece(kind: .king, color: game.position.state.turn),
-              game.isCheckmate
-        else { return score }
-        return evidence.score(board, settings, ignoring: score.misfits[0])
+        guard !score.fits else { return score }
+        let king = board.enumeratedPieces().first { $0.1 == Piece(kind: .king, color: game.position.state.turn) }!.0.boardIndex
+        let covered = evidence.bottomRow.filter { evidence.bestLabel($0) == 0 }
+        guard score.misfits.allSatisfy({ covered.contains($0) || $0 == king }) else { return score }
+        let status = game.status
+        guard status.outcome != nil else { return score }
+        var ignored = covered
+        if case .checkmate = status {
+            ignored.insert(king)
+        }
+        return evidence.score(board, settings, ignoring: ignored)
     }
 
     private static func endStatus(of game: Game) -> Status? {
@@ -253,6 +262,8 @@ struct SquareEvidence {
     /// `costs[squareIndex * 13 + label]`, with ChessCore's square index.
     private let costs: [Float]
     private let best: [Float]
+    /// The squares in the bottom row of the screen (ChessCore indexes).
+    let bottomRow: Set<Int>
 
     init(_ observation: BoardObservation, orientation: BoardOrientation) {
         var costs = [Float](repeating: 0, count: 64 * SquareLabel.count)
@@ -269,12 +280,13 @@ struct SquareEvidence {
         }
         self.costs = costs
         self.best = best
+        bottomRow = Set((0..<8).map { orientation.square(row: 7, column: $0).boardIndex })
     }
 
-    func score(_ board: Board, _ settings: MoveTracker.Settings, ignoring ignored: Int? = nil) -> Score {
+    func score(_ board: Board, _ settings: MoveTracker.Settings, ignoring ignored: Set<Int> = []) -> Score {
         var total: Float = 0, worst: Float = 0
         var misfits: [Int] = []
-        for square in 0..<64 where square != ignored {
+        for square in 0..<64 where !ignored.contains(square) {
             let cost = costs[square * SquareLabel.count + SquareLabel.index(of: board[square])]
             let relative = cost - best[square]
             total += relative
@@ -284,6 +296,11 @@ struct SquareEvidence {
             }
         }
         return Score(cost: total, misfits: misfits, worst: worst)
+    }
+
+    /// The label with the lowest cost on a square.
+    func bestLabel(_ square: Int) -> Int {
+        (0..<SquareLabel.count).min { costs[square * SquareLabel.count + $0] < costs[square * SquareLabel.count + $1] }!
     }
 
     /// Whether every square's best label is the board's label, or close to it.

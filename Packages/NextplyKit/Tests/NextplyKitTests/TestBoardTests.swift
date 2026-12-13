@@ -80,6 +80,8 @@ final class TestBoardPage: NSObject, WKNavigationDelegate {
     /// The board's squares in view points, taken a few points too large on two sides,
     /// as a hand-drawn region would be.
     private var region = CGRect.zero
+    /// The board's squares in view points.
+    private(set) var squaresInPoints = CGRect.zero
 
     init(flipped: Bool) async throws {
         var root = URL(filePath: #filePath)
@@ -113,6 +115,7 @@ final class TestBoardPage: NSObject, WKNavigationDelegate {
         game = decoded.game
         plies = decoded.plies
         duration = decoded.duration
+        squaresInPoints = CGRect(x: decoded.x, y: decoded.y, width: decoded.size, height: decoded.size)
         region = CGRect(x: decoded.x - 3, y: decoded.y - 2, width: decoded.size + 4, height: decoded.size + 3)
     }
 

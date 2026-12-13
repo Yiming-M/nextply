@@ -17,9 +17,19 @@ public final class LiveSession {
         case fixed(BoardOrientation)
     }
 
+    /// Why calibration failed on a board image.
+    public enum CalibrationProblem: Sendable, Equatable {
+        /// The 8×8 squares were not found in the region (or the board is not at the start, which the search needs).
+        case squaresNotFound
+        /// The squares were found, but the board is not at the starting position.
+        case notStartingPosition
+        /// The region does not look like a chessboard.
+        case notABoard
+    }
+
     public private(set) var calibration: BoardCalibration?
-    /// Why the latest calibration attempt failed, while waiting for the starting position.
-    public private(set) var calibrationError: String?
+    /// Why the latest calibration attempt failed, while waiting for the starting position, and the details.
+    public private(set) var calibrationFailure: (problem: CalibrationProblem, message: String)?
     public private(set) var tracker: MoveTracker?
     /// Why the latest board image could not be read.
     public private(set) var imageError: String?
@@ -167,7 +177,7 @@ public final class LiveSession {
 
     private enum Outcome: Sendable {
         case calibrated(BoardCalibration, CGImage, CGRect?)
-        case notCalibrated(String)
+        case notCalibrated(CalibrationProblem, String)
         case observed(BoardObservation, MoveTracker, MoveTracker.Change)
         case unreadable(String)
         case nothing
@@ -187,8 +197,15 @@ public final class LiveSession {
             guard let calibration else {
                 do {
                     return .calibrated(try BoardCalibration(startingPosition: image, orientation: forced), image, region)
+                } catch BoardImageError.squaresNotFound {
+                    return .notCalibrated(.squaresNotFound, "\(BoardImageError.squaresNotFound)")
+                } catch let error as BoardCalibration.CalibrationError {
+                    if case .notStartingPosition = error {
+                        return .notCalibrated(.notStartingPosition, "\(error)")
+                    }
+                    return .notCalibrated(.notABoard, "\(error)")
                 } catch {
-                    return .notCalibrated("\(error)")
+                    return .notCalibrated(.notABoard, "\(error)")
                 }
             }
             do {
@@ -213,15 +230,15 @@ public final class LiveSession {
             calibration = found
             calibrationImage = image
             calibratedRegion = region
-            calibrationError = nil
+            calibrationFailure = nil
             imageError = nil
             newGameNotice = nil
             tracker = MoveTracker(orientation: found.orientation)
             updateAnalysis()
             // Interpret the calibration image itself: it may already show White's first move.
             enqueue(.image(image, ContinuousClock.now - origin, region))
-        case .notCalibrated(let message):
-            calibrationError = message
+        case .notCalibrated(let problem, let message):
+            calibrationFailure = (problem, message)
             onChange?()
         case .observed(let observation, let updated, let change):
             imageError = nil
@@ -271,7 +288,7 @@ public final class LiveSession {
         latestObservation = nil
         tracker = nil
         newGameNotice = nil
-        calibrationError = nil
+        calibrationFailure = nil
         imageError = nil
         stopSearch()
         updateAnalysis()

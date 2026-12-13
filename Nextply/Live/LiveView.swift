@@ -37,7 +37,7 @@ struct LiveView: View {
         }
         .padding()
         .onChange(of: model.session.calibration == nil) { _, uncalibrated in
-            showsSource = uncalibrated
+            if uncalibrated { showsSource = true }
         }
     }
 
@@ -74,10 +74,10 @@ struct LiveView: View {
 
     @ViewBuilder private var source: some View {
         if let frame = capture.frame {
-            Text("Drag on the preview from the board's top-left square corner to its bottom-right corner (not the coordinates). The grid should then lie on the squares.")
+            Text("Drag a box around the whole board on the preview; a margin around it is fine. Once Nextply has found the squares, a green grid lies on them.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            FramePreview(frame: frame, region: Bindable(capture).boardRegion, isLocked: isRecording)
+            FramePreview(frame: frame, region: Bindable(capture).boardRegion, squares: model.session.calibration?.squares, isLocked: isRecording)
         } else {
             ContentUnavailableView(
                 "No capture",
@@ -241,7 +241,7 @@ private struct LivePanel: View {
                     .help("Forget the moves seen and track again from the starting position")
             }
             if let calibration = model.session.calibration {
-                Text("Calibrated: \(calibration.orientation == .whiteAtBottom ? "White" : "Black") at the bottom. Most similar pieces: \(SquareLabel.name(calibration.closestLabels.0)) and \(SquareLabel.name(calibration.closestLabels.1)).")
+                Text("Calibrated: \(calibration.orientation == .whiteAtBottom ? "White" : "Black") at the bottom. The green grid on the capture preview shows the squares found. Most similar pieces: \(SquareLabel.name(calibration.closestLabels.0)) and \(SquareLabel.name(calibration.closestLabels.1)).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -300,7 +300,18 @@ private struct TrackingStatus: View {
             return ("Board not readable", error, .orange)
         }
         guard let tracker = model.session.tracker else {
-            return ("Waiting for the starting position", model.session.calibrationError.map { "Calibration needs the starting position (or White's first move). \($0)" }, .gray)
+            guard let failure = model.session.calibrationFailure else {
+                return ("Looking for the board", "Nextply learns the pieces from the starting position.", .gray)
+            }
+            let advice = switch failure.problem {
+            case .squaresNotFound:
+                "Nextply cannot find the 8×8 squares. It finds them, and learns the pieces, only while the board shows the starting position (or White's first move). If it does, drag the box again around the whole board; a margin around it is fine. If a game is already under way, start a new game against Oscar."
+            case .notStartingPosition:
+                "The board is not at the starting position. Nextply learns the pieces at the start of a game (or right after White's first move): start a new game against Oscar."
+            case .notABoard:
+                "The marked box does not look like the chessboard. Drag the box again around the whole board; a margin around it is fine."
+            }
+            return ("Not calibrated", advice + " (\(failure.message))", .orange)
         }
         switch tracker.status {
         case .synchronised:
@@ -363,10 +374,13 @@ private struct RecorderControls: View {
 }
 #endif
 
-/// The live frame, with a drag gesture to mark the board region and an 8×8 grid inside it.
+/// The live frame, with a drag gesture to mark the board region, and the 8×8
+/// grid of the squares Nextply found in it.
 private struct FramePreview: View {
     let frame: CGImage
     @Binding var region: CGRect?
+    /// The squares found in the region, as fractions of the region.
+    let squares: CGRect?
     let isLocked: Bool
 
     var body: some View {
@@ -385,11 +399,22 @@ private struct FramePreview: View {
                                 }
                             )
                         if let region {
-                            SquareGrid()
-                                .stroke(.green, lineWidth: 1.5)
+                            Rectangle()
+                                .stroke(.blue, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                                 .frame(width: region.width * geometry.size.width, height: region.height * geometry.size.height)
                                 .offset(x: region.minX * geometry.size.width, y: region.minY * geometry.size.height)
                                 .allowsHitTesting(false)
+                            if let squares {
+                                let grid = CGRect(
+                                    x: region.minX + squares.minX * region.width, y: region.minY + squares.minY * region.height,
+                                    width: squares.width * region.width, height: squares.height * region.height
+                                )
+                                SquareGrid()
+                                    .stroke(.green, lineWidth: 1.5)
+                                    .frame(width: grid.width * geometry.size.width, height: grid.height * geometry.size.height)
+                                    .offset(x: grid.minX * geometry.size.width, y: grid.minY * geometry.size.height)
+                                    .allowsHitTesting(false)
+                            }
                         }
                     }
                 }
@@ -405,7 +430,7 @@ private struct FramePreview: View {
     }
 }
 
-/// An 8×8 grid, to check the region lines up with the squares.
+/// An 8×8 grid, to check the squares Nextply found line up with the board.
 private struct SquareGrid: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()

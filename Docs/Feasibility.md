@@ -158,11 +158,27 @@ The first version of the page had an illegal move (7... e5 with Black's bishop o
 
 `LiveSessionTests` drive `LiveSession` in real time with test-page images: a suggestion appears only on the user's turn and only while synchronised; it disappears when the board changes and when the user switches sides; the engine receives the start position and the actual move list; and an engine answer that arrives after the position has changed is never shown. With the real engine (Debug build, engine already running), the first suggestion appeared **13 ms** after the position was confirmed. A position is confirmed 0.4 to 0.45 s after the board comes to rest, so a suggestion is on screen about half a second after Oscar's move ends, which meets acceptance check 3.
 
+### Loose board selections (second recorded game)
+
+Yiming played a second game with the stage-2 build, as White, and won (recording `2026-12-13T15-44-22`, 1,171 frames over 6 minutes, 1,026 × 1,043 pixels). It never calibrated: the selected region was about 8 source pixels looser than in the first game on each side, so it held the board's grey rounded border on three sides and a sliver of Oscar's pink avatar over the top edge, and the first square finder (a lattice fit to row edges summed across the whole width, where piece outlines outweigh the faint square edges) failed its strength check on every frame. Yiming saw no hints.
+
+The square finder now tolerates a loose region: page and border around the board up to about a tenth of the board's size on any side, a region that cuts slightly into the board, and things overlapping the edge. The columns come from the edges between squares in a band across the middle of the region (always inside the empty middle rows), which gives the square size and the columns' phase. For each possible set of eight columns, the rows come from the light–dark alternation along each row, in which identical pieces largely cancel. The set whose weakest row alternates most clearly wins, since a column or row off the board does not alternate. Finally each line is moved onto its edge's centre and the lattice is fitted by least squares. The Live tab draws the squares found as a green grid on the capture preview, next to the dashed box the user drew. If calibration fails, the status says "Not calibrated" in orange, with what to do for each cause (squares not found, not the starting position, not a board).
+
+A move that ends the game is now also accepted when the bottom row of the board reads as empty, because Duolingo's result banner covers it; in this game it hid White's king on e1. Only squares that read as empty are excused, so a promotion on that row is still decided by what is on the square.
+
+Results (`swift test`, Debug):
+
+- `2026-12-13T15-44-22`: calibrated at **frame 1**, White at the bottom; the squares were found within about 1 pixel of the hand measurement (127-pixel squares from x = 5, y = 10). **Every move recovered**: 57 plies, 1. d4 Nf6 2. Nf3 e6 3. c4 Bb4+ 4. Nbd2 O-O 5. Qc2 Bxd2+ 6. Bxd2 Nc6 7. e4 d5 8. e5 Ne4 9. Be3 Nb4 10. Qb1 dxc4 11. Qxe4 Nc2+ 12. Qxc2 c3 13. Qxc3 Bd7 14. Rd1 Ba4 15. b3 Bc6 16. h4 Bxf3 17. gxf3 Qd5 18. h5 Qxf3 19. Rg1 Qxh5 20. Qxc7 Rac8 21. Qxb7 Rb8 22. Qe4 Rb4 23. Be2 Qh2 24. Rh1 Qxh1+ 25. Qxh1 Rfb8 26. d5 exd5 27. Qxd5 R4b5 28. Qd8+ Rxd8 29. Rxd8#. Final status: ended, checkmate, White wins. The final position (`3R2k1/p4ppp/8/1r2P3/8/1P2B3/P3BP2/4K3`) matches the last frame. 49 commits, 8 of them two plies (each one of Yiming's captures plus Oscar's reply). Per-square accuracy on stable frames: 750 frames, 48,000 squares, 281 wrong, **99.415 %**; all 281 are white pieces read with the true label costing at least 1.0, the piece Yiming had selected (checked by eye in frames 6 and 720). The status showed `lost` twice, briefly.
+- `2026-12-13T13-06-07` (first game) with the new finder: still all 60 plies and checkmate; per-square accuracy 99.869 % (70 wrong of 53,376, all the selected piece).
+- `LooseRegionTests`: frame 1 of the first game padded with a white page, a grey rounded border and a pink disc over the top edge, and the test page padded with its own page and border, each with seven margin layouts (none; a tenth of the board on all sides; on one side; top and bottom; uneven; cutting 1 % into the board). Every edge was found within 0.007 of a square (under 1 pixel) of the truth (hand-measured for the Duolingo frame); the test allows 0.015. The same holds for Yiming's own selection in the second game.
+
+Not done: finding the board in the whole window without a drag. It would need a much wider search over sizes and positions with more page content (avatar, buttons, move list) to tell apart from the board; with a rough box now enough and the grid shown, that was not worth the risk.
+
 ### Not verified
 
-- A live game in the app. The capture needs the system picker, which only Yiming can operate; the new build was only launched in the background and its Live tab read through the accessibility tree (status "Paused, not capturing", setup controls present).
+- A live game in the app with this build. Yiming's live game with the stage-2 build never calibrated because of the loose selection; the fix is verified on that game's recording, not yet live. The capture needs the system picker, which only Yiming can operate.
 - Duolingo's promotion picker, en passant and castling by Black: none happened in the recorded game. White's castling (5. O-O) was recovered. The promotion logic is tested on the test page and in unit tests.
-- Thresholds are tuned on one Duolingo game; a second game, ideally as White, would show whether they hold.
+- Thresholds were tuned on the first Duolingo game; the second game (as White) recovered every move with them unchanged.
 - Attaching mid-game: calibration needs the starting position (or White's first move), so Nextply must be tracking before the game starts.
 - Resizing the browser window during a game.
 
@@ -175,4 +191,4 @@ The first version of the page had an illegal move (7... e5 with Black's bishop o
 
 ## Next recommended step
 
-Yiming plays one game against Oscar with the Live tab, preferably as White and with the Debug recorder on, following the README ("Playing against Oscar"). The recording then becomes a second replay fixture.
+Yiming plays another game against Oscar with this build and the Debug recorder on, following the README ("Playing against Oscar"): a rough box around the board, then check that the green grid lies on the squares.

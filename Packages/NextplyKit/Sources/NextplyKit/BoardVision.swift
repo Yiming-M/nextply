@@ -116,7 +116,7 @@ struct BoardFeatures: Sendable {
     /// - Parameter squares: where the 8×8 squares are, as fractions of the image (origin at the top left).
     init(image: CGImage, squares: CGRect) throws {
         let side = 8 * Self.cellPixels
-        let pixels = try Self.render(image, squares: squares, side: side)
+        let pixels = try Self.render(image, squares: squares, width: side, height: side)
         var cells: [[Float]] = []
         var coverage: [Float] = []
         var luminance: [Float] = []
@@ -134,30 +134,32 @@ struct BoardFeatures: Sendable {
         self.foregroundLuminance = luminance
     }
 
-    /// The `squares` part of the image scaled to `side`×`side` RGBX pixels, row 0 at the top.
-    static func render(_ image: CGImage, squares: CGRect, side: Int) throws -> [UInt8] {
-        let width = image.width, height = image.height
-        guard width >= 64, height >= 64 else { throw BoardImageError.imageTooSmall(width: width, height: height) }
-        let aspect = Double(width) / Double(height)
-        guard (0.9...1.1).contains(aspect) else { throw BoardImageError.notSquare(width: width, height: height) }
+    /// The `squares` part of the image scaled to `width`×`height` RGBX pixels, row 0 at the top.
+    static func render(_ image: CGImage, squares: CGRect, width: Int, height: Int) throws -> [UInt8] {
+        guard image.width >= 64, image.height >= 64 else {
+            throw BoardImageError.imageTooSmall(width: image.width, height: image.height)
+        }
+        // A loose region can be up to a fifth wider than tall (or the reverse); much more is not a board.
+        let aspect = Double(image.width) / Double(image.height)
+        guard (0.8...1.25).contains(aspect) else { throw BoardImageError.notSquare(width: image.width, height: image.height) }
 
-        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
             guard let context = CGContext(
                 data: buffer.baseAddress,
-                width: side,
-                height: side,
+                width: width,
+                height: height,
                 bitsPerComponent: 8,
-                bytesPerRow: side * 4,
+                bytesPerRow: width * 4,
                 space: CGColorSpace(name: CGColorSpace.sRGB)!,
                 bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
             ) else { return false }
             context.interpolationQuality = .high
             // Core Graphics puts the origin at the bottom left; `squares` has it at the top left.
-            let drawnWidth = CGFloat(side) / squares.width, drawnHeight = CGFloat(side) / squares.height
+            let drawnWidth = CGFloat(width) / squares.width, drawnHeight = CGFloat(height) / squares.height
             context.draw(image, in: CGRect(
                 x: -squares.minX * drawnWidth,
-                y: CGFloat(side) - (1 - squares.minY) * drawnHeight,
+                y: CGFloat(height) - (1 - squares.minY) * drawnHeight,
                 width: drawnWidth,
                 height: drawnHeight
             ))
@@ -167,68 +169,123 @@ struct BoardFeatures: Sendable {
         return pixels
     }
 
-    /// Finds where the 8×8 squares are inside a board image whose edges may be a
-    /// few pixels off, from the edges between the alternating squares of the four
-    /// middle rows, which are empty in the starting position.
+    /// Finds the 8×8 squares inside a board region that may be a little too large
+    /// or too small: the board's border, the page around it (up to about a tenth
+    /// of the board on any side) and things overlapping its edge are allowed.
+    /// Needs the four middle rows empty, as in the starting position.
+    ///
+    /// The columns come from the edges between squares in a band across the
+    /// middle of the region, which lies in the empty middle rows however the
+    /// region is placed. That fixes the square size and the columns' phase but
+    /// not which eight columns are the board. For each choice, the rows are found
+    /// from the light–dark alternation along each row (identical pieces, such as
+    /// a row of pawns, cancel out in it); the choice whose weakest row alternates
+    /// most clearly wins, since a column or row off the board does not alternate.
     ///
     /// - Returns: the squares' rectangle as fractions of the image, origin at the top left.
     static func findSquares(in image: CGImage) throws -> CGRect {
-        let side = 512
-        let pixels = try render(image, squares: CGRect(x: 0, y: 0, width: 1, height: 1), side: side)
-        var luminance = [Float](repeating: 0, count: side * side)
+        let scale = 512 / Double(max(image.width, image.height))
+        let width = Int((Double(image.width) * scale).rounded()), height = Int((Double(image.height) * scale).rounded())
+        let pixels = try render(image, squares: CGRect(x: 0, y: 0, width: 1, height: 1), width: width, height: height)
+        var luminance = [Float](repeating: 0, count: width * height)
         for index in luminance.indices {
             let offset = index * 4
             luminance[index] = 0.299 * Float(pixels[offset]) + 0.587 * Float(pixels[offset + 1]) + 0.114 * Float(pixels[offset + 2])
         }
-        let cell = Float(side) / 8
-        // Edge strength between pixel i and i + 1 (at coordinate i + 1), across the middle rows for the
-        // columns' edges, and across the whole width for the rows' edges.
-        var columnEdges = [Float](repeating: 0, count: side - 1)
-        for y in Int(2.2 * cell)..<Int(5.8 * cell) {
-            for x in 0..<(side - 1) {
-                columnEdges[x] += abs(luminance[y * side + x + 1] - luminance[y * side + x])
+        let image = LuminanceImage(width: width, height: height, values: luminance)
+        let shorter = Float(min(width, height))
+        // From a tight region (squares an eighth of it) to one with a tenth of the board's size added on each side.
+        let sizes = stride(from: shorter / 8 / 1.25, through: shorter / 8 * 1.04, by: 0.25)
+
+        // Columns: square size and phase.
+        let band = Int(0.4 * Float(height))..<Int(0.6 * Float(height))
+        let columnEdges = blurred(image.horizontalEdges(rows: band))
+        var bestColumns = (size: Float(0), phase: Float(0), score: -Float.infinity)
+        for size in sizes {
+            for phase in stride(from: Float(0), to: size, by: 0.25) {
+                var score: Float = 0
+                var line = phase
+                while line < Float(width) {
+                    score += sample(columnEdges, at: line - 1)
+                    line += size
+                }
+                if score > bestColumns.score {
+                    bestColumns = (size, phase, score)
+                }
             }
         }
-        var rowEdges = [Float](repeating: 0, count: side - 1)
-        for y in 0..<(side - 1) {
-            for x in 0..<side {
-                rowEdges[y] += abs(luminance[(y + 1) * side + x] - luminance[y * side + x])
+        let size = bestColumns.size
+        let slack = 0.5 * size
+        let sharpColumnEdges = image.horizontalEdges(rows: band)
+
+        // Which eight columns, and then the rows.
+        var best: (x: Float, y: Float, rowSize: Float, weakest: Float)?
+        var origin = bestColumns.phase
+        while origin - size >= -slack { origin -= size }
+        while origin + 8 * size <= Float(width) + slack {
+            if let rows = image.fitRows(columnsFrom: origin, size: size), rows.weakest > (best?.weakest ?? 0) {
+                best = (origin, rows.origin, rows.size, rows.weakest)
             }
+            origin += size
         }
-        // All seven inner column edges; the row edges between the empty middle rows and next to them.
-        let columns = fitLattice(columnEdges, lines: 1...7, cell: cell)
-        let rows = fitLattice(rowEdges, lines: 2...6, cell: cell)
-        guard columns.strength >= 4, rows.strength >= 4 else { throw BoardImageError.squaresNotFound }
-        let size = Float(side)
+        guard let best else { throw BoardImageError.squaresNotFound }
+        // A real board's rows alternate clearly; light and dark squares on Duolingo differ by about 14 in luminance.
+        guard best.weakest >= 2 else { throw BoardImageError.squaresNotFound }
+        // All seven inner column edges cross the empty middle rows.
+        let columns = refineLattice(sharpColumnEdges, origin: best.x, size: size, lines: 1...7)
         return CGRect(
-            x: CGFloat(columns.origin / size), y: CGFloat(rows.origin / size),
-            width: CGFloat(8 * columns.size / size), height: CGFloat(8 * rows.size / size)
+            x: CGFloat(columns.origin / Float(width)), y: CGFloat(best.y / Float(height)),
+            width: CGFloat(8 * columns.size / Float(width)), height: CGFloat(8 * best.rowSize / Float(height))
         )
     }
 
-    /// The lattice `origin + k × size` whose lines `lines` fall on the strongest edges, and how much
-    /// stronger those edges are than the average.
-    private static func fitLattice(_ edges: [Float], lines: ClosedRange<Int>, cell: Float) -> (origin: Float, size: Float, strength: Float) {
-        func edge(at coordinate: Float) -> Float {
-            let position = coordinate - 1
-            guard position >= 0, position <= Float(edges.count - 1) else { return 0 }
-            let lower = Int(position), fraction = position - Float(lower)
-            return edges[lower] * (1 - fraction) + (lower + 1 < edges.count ? edges[lower + 1] * fraction : 0)
-        }
-        var best = (origin: Float(0), size: cell, score: -Float.infinity)
-        for size in stride(from: cell * 0.92, through: cell * 1.08, by: 0.25) {
-            for origin in stride(from: -cell * 0.15, through: cell * 0.15, by: 0.25) {
-                var score: Float = 0
-                for line in lines {
-                    score += edge(at: origin + Float(line) * size)
-                }
-                if score > best.score {
-                    best = (origin, size, score)
-                }
+    /// Moves each line `origin + k × size` (k in `lines`) onto the centre of the
+    /// strongest edge within a quarter of a square, and fits the lattice to those
+    /// centres by least squares, for sub-pixel precision.
+    ///
+    /// - Parameter edges: an edge profile; index i is the edge at coordinate i + 1.
+    static func refineLattice(_ edges: [Float], origin: Float, size: Float, lines: ClosedRange<Int>) -> (origin: Float, size: Float) {
+        var points: [(k: Float, position: Float)] = []
+        for line in lines {
+            let predicted = origin + Float(line) * size - 1
+            let lower = max(0, Int((predicted - 0.25 * size).rounded())), upper = min(edges.count - 1, Int((predicted + 0.25 * size).rounded()))
+            guard upper > lower else { continue }
+            let peak = (lower...upper).max { edges[$0] < edges[$1] }!
+            var weight: Float = 0, sum: Float = 0
+            for index in max(0, peak - 2)...min(edges.count - 1, peak + 2) {
+                weight += edges[index]
+                sum += edges[index] * Float(index)
             }
+            guard weight > 0 else { continue }
+            points.append((Float(line), sum / weight + 1))
         }
-        let average = edges.reduce(0, +) / Float(edges.count)
-        return (best.origin, best.size, best.score / Float(lines.count) / max(average, 1e-6))
+        guard points.count >= 3 else { return (origin, size) }
+        let n = Float(points.count)
+        let meanK = points.map(\.k).reduce(0, +) / n, meanP = points.map(\.position).reduce(0, +) / n
+        var covariance: Float = 0, variance: Float = 0
+        for point in points {
+            covariance += (point.k - meanK) * (point.position - meanP)
+            variance += (point.k - meanK) * (point.k - meanK)
+        }
+        let fitted = covariance / variance
+        return (meanP - fitted * meanK, fitted)
+    }
+
+    /// A profile smoothed with a 1-2-1 kernel, so an edge spread over two pixels is still found.
+    private static func blurred(_ values: [Float]) -> [Float] {
+        values.indices.map { index in
+            let left = index > 0 ? values[index - 1] : 0
+            let right = index + 1 < values.count ? values[index + 1] : 0
+            return (left + 2 * values[index] + right) / 4
+        }
+    }
+
+    /// A profile's value at a fractional index, linearly interpolated; 0 outside.
+    static func sample(_ values: [Float], at position: Float) -> Float {
+        guard position >= 0, position <= Float(values.count - 1) else { return 0 }
+        let lower = Int(position), fraction = position - Float(lower)
+        let upper = min(lower + 1, values.count - 1)
+        return values[lower] * (1 - fraction) + values[upper] * fraction
     }
 
     private static func cellFeatures(
@@ -521,5 +578,95 @@ public struct BoardCalibration: Sendable {
             window.append(contentsOf: grid[start..<(start + windowSide)])
         }
         return window
+    }
+}
+
+/// Luminance (0 to 255) of a rendered board region, for finding the squares.
+struct LuminanceImage {
+    let width: Int
+    let height: Int
+    /// Row-major, row 0 at the top.
+    let values: [Float]
+
+    /// `|L(x + 1) − L(x)|` summed over `rows`, at index x (the edge at coordinate x + 1).
+    func horizontalEdges(rows: Range<Int>) -> [Float] {
+        var edges = [Float](repeating: 0, count: width - 1)
+        for y in rows {
+            for x in 0..<(width - 1) {
+                edges[x] += abs(values[y * width + x + 1] - values[y * width + x])
+            }
+        }
+        return edges
+    }
+
+    /// Fits the rows, given eight columns starting at `columnsFrom`, `size` wide.
+    ///
+    /// Along each pixel row the columns' centres (the middle 60 %) alternate
+    /// light and dark on the board, so their alternating sum `alternation(y)` is
+    /// large with a sign that flips from one row of squares to the next, and
+    /// about 0 off the board. The rows are placed where the weakest of the eight
+    /// rows of squares has the largest consistent alternation, then moved onto
+    /// the sign changes of `alternation`, the edges between rows.
+    ///
+    /// - Returns: nil when a column lies outside the image.
+    func fitRows(columnsFrom left: Float, size: Float) -> (origin: Float, size: Float, weakest: Float)? {
+        var ranges: [Range<Int>] = []
+        for column in 0..<8 {
+            let centre = left + (Float(column) + 0.5) * size
+            let lower = max(0, Int((centre - 0.3 * size).rounded())), upper = min(width, Int((centre + 0.3 * size).rounded()))
+            guard upper - lower >= 2 else { return nil }
+            ranges.append(lower..<upper)
+        }
+        var alternation = [Float](repeating: 0, count: height)
+        for y in 0..<height {
+            var sum: Float = 0
+            for (column, range) in ranges.enumerated() {
+                var mean: Float = 0
+                for x in range { mean += values[y * width + x] }
+                mean /= Float(range.count)
+                sum += column % 2 == 0 ? mean : -mean
+            }
+            alternation[y] = sum
+        }
+        var prefix = [Float](repeating: 0, count: height + 1)
+        for y in 0..<height { prefix[y + 1] = prefix[y] + alternation[y] }
+        func mean(_ from: Float, _ to: Float) -> Float? {
+            let lower = Int(from.rounded()), upper = Int(to.rounded())
+            guard lower >= 0, upper <= height, upper > lower else { return nil }
+            return (prefix[upper] - prefix[lower]) / Float(upper - lower)
+        }
+
+        // Which eight rows: the weakest row's alternation, with one sign for the whole board.
+        var coarse = (origin: Float(0), size: size, weakest: -Float.infinity)
+        for rowSize in stride(from: size * 0.97, through: size * 1.03, by: 0.25) {
+            let slack = 0.5 * rowSize
+            for origin in stride(from: -slack, through: Float(height) - 8 * rowSize + slack, by: 1) {
+                var low = Float.infinity, high = -Float.infinity
+                var complete = true
+                for row in 0..<8 {
+                    let top = origin + Float(row) * rowSize
+                    guard let value = mean(top + 0.2 * rowSize, top + 0.8 * rowSize) else {
+                        complete = false
+                        break
+                    }
+                    let signed = row % 2 == 0 ? value : -value
+                    low = min(low, signed)
+                    high = max(high, signed)
+                }
+                guard complete else { continue }
+                let weakest = max(low, -high)
+                if weakest > coarse.weakest {
+                    coarse = (origin, rowSize, weakest)
+                }
+            }
+        }
+        guard coarse.weakest > -Float.infinity else { return nil }
+
+        // Then onto the edges between the rows next to the empty middle rows (the back ranks' pieces do
+        // not cancel out in `alternation`, so the first and last inner edges are left out).
+        var edges = [Float](repeating: 0, count: height - 1)
+        for y in 0..<(height - 1) { edges[y] = abs(alternation[y + 1] - alternation[y]) }
+        let fine = BoardFeatures.refineLattice(edges, origin: coarse.origin, size: coarse.size, lines: 2...6)
+        return (fine.origin, fine.size, coarse.weakest)
     }
 }
