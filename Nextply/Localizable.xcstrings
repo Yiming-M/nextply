@@ -36,7 +36,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@可在 %2$lld 步内将杀"
+            "value": "%1$@ %2$lld 步可将杀"
           }
         }
       }
@@ -123,10 +123,16 @@
     },
     "A hint shows once the board is confirmed": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hints appear once the board is confirmed"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "棋盘确认后给出提示"
+            "value": "棋盘确认后显示提示"
           }
         }
       }
@@ -136,7 +142,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "局面均衡"
+            "value": "均势"
           }
         }
       }
@@ -166,7 +172,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自动：开局时棋子在下方的一方"
+            "value": "自动：开局时在棋盘下方的一方"
           }
         }
       }
@@ -256,17 +262,23 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 和 %2$@ 都对得上，所以没有记录。如果一直这样，请在“设置”里从开局重来或设置局面。"
+            "value": "%1$@ 和 %2$@ 都对得上，暂未记录。如果一直这样，可在“设置”中从开局重来或设置局面。"
           }
         }
       }
     },
     "Can't find the 8×8 squares. Nextply finds them at the start of a game (or right after White's first move). If the board is at the start, draw the box again around the whole board; otherwise start a new game.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't find the 8×8 squares. Nextply detects them at the start of a game (or right after White's first move). If you're at the start, redraw the box around the whole board; otherwise start a new game."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "找不到 8×8 的棋盘格。Nextply 在开局时（或白方走完第一步后）找棋盘。如果现在是开局，请重新框住整个棋盘；否则开一局新的。"
+            "value": "找不到 8×8 棋盘格。Nextply 在开局时（或白方走完第一步后）定位棋盘。如果当前已是开局，重新框住整个棋盘；否则新开一局。"
           }
         }
       }
@@ -336,27 +348,39 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择 Duolingo 的窗口"
+            "value": "选择 Duolingo 窗口"
           }
         }
       }
     },
     "Choose the browser window that shows Duolingo (⌘O)": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the browser window showing Duolingo (⌘O)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择显示 Duolingo 的浏览器窗口（⌘O）"
+            "value": "选择 Duolingo 所在的浏览器窗口（⌘O）"
           }
         }
       }
     },
     "Choose the browser window that shows Duolingo. Nextply only sees that window, as video, and saves nothing.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the browser window showing Duolingo. Nextply only views that window as live video and saves nothing."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择显示 Duolingo 的浏览器窗口。Nextply 只看这个窗口的画面，不保存任何内容。"
+            "value": "选择 Duolingo 所在的浏览器窗口。Nextply 只看这个窗口的实时画面，不保存任何内容。"
           }
         }
       }
@@ -416,7 +440,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把当前局面复制为 FEN"
+            "value": "复制当前局面（FEN）"
           }
         }
       }
@@ -426,7 +450,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把棋谱复制为 PGN"
+            "value": "复制棋谱（PGN）"
           }
         }
       }
@@ -436,7 +460,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把局面复制为 FEN"
+            "value": "复制局面（FEN）"
           }
         }
       }
@@ -466,7 +490,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在左边的画面上拖一个框，四周留点边没关系。"
+            "value": "在左侧画面上拖出一个框，四周留点边没关系。"
           }
         }
       }
@@ -486,7 +510,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请框住棋盘"
+            "value": "框住棋盘"
           }
         }
       }
@@ -529,7 +553,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "忘掉认过的棋子，下次开局时重新认"
+            "value": "清除已识别的棋子，下次开局时重新识别"
           }
         }
       }
@@ -569,7 +593,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "我执"
+            "value": "我方"
           }
         }
       }
@@ -596,10 +620,16 @@
     },
     "Learn Pieces Again": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relearn Pieces"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新认棋子"
+            "value": "重新识别棋子"
           }
         }
       }
@@ -669,7 +699,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新的一局：已重新开始跟踪。"
+            "value": "检测到新局，已重新跟踪。"
           }
         }
       }
@@ -679,10 +709,16 @@
     },
     "Nextply learns the pieces from the starting position, then a green grid lies on the squares.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nextply learns the pieces from the starting position, then shows a green grid over the squares."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nextply 会在开局时认棋子，认好后棋盘上会出现绿色格线。"
+            "value": "Nextply 会在开局时识别棋子，完成后棋盘上会出现绿色格线。"
           }
         }
       }
@@ -732,7 +768,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oscar 可在 %lld 步内将杀你"
+            "value": "Oscar %lld 步可将杀"
           }
         }
       }
@@ -769,10 +805,16 @@
     },
     "Play: hints show on your turn": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play: hints appear on your turn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开始下棋：轮到你时给出提示"
+            "value": "开始下棋：轮到你时显示提示"
           }
         }
       }
@@ -902,7 +944,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "会从这个局面开始新的记录。棋盘上看不出轮到谁走和易位权，请自己确认。"
+            "value": "从此局面重新记录对局。棋盘看不出轮到谁走和王车易位权，需要手动核对。"
           }
         }
       }
@@ -932,27 +974,39 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止观察窗口（⌘.）"
+            "value": "停止读取窗口画面（⌘.）"
           }
         }
       }
     },
     "The board doesn't match the last position or any legal move from it. Nextply keeps watching and picks up again by itself when it does. If it doesn't, restart or set the position in Settings.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The board doesn't match the last position or any legal move from it. Nextply keeps watching and resumes automatically once it matches again. Otherwise, restart or set the position in Settings."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "棋盘既对不上上一个局面，也对不上从它走出的任何合法着法。Nextply 会继续看，对上了就自己接上；如果一直对不上，请在“设置”里从开局重来或设置局面。"
+            "value": "当前棋盘与上一局面及任何合法着法都对不上。Nextply 会继续等待，对上后自动恢复跟踪；如果一直没恢复，可在“设置”中从开局重来或设置局面。"
           }
         }
       }
     },
     "The board isn't at the start. Nextply learns the pieces at the start of a game (or right after White's first move): start a new game.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The board isn't at the start. Nextply learns the pieces at the start of a game (or right after White's first move). Start a new game."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "现在不是开局。Nextply 要在开局时（或白方走完第一步后）认棋子：开一局新的吧。"
+            "value": "当前不是开局。Nextply 需要在开局时（或白方走完第一步后）识别棋子，新开一局即可。"
           }
         }
       }
@@ -962,17 +1016,23 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "框切掉了一部分棋盘。"
+            "value": "棋盘没有完全框住。"
           }
         }
       }
     },
     "The box doesn't look like a chessboard. Draw it again around the whole board.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The box doesn't look like a chessboard. Redraw it around the whole board."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "框里看起来不是棋盘，请重新框住整个棋盘。"
+            "value": "框里不像棋盘，重新框住整个棋盘。"
           }
         }
       }
@@ -982,7 +1042,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "思考中…"
+            "value": "计算中…"
           }
         }
       }
@@ -1022,7 +1082,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用当前棋盘"
+            "value": "读取当前棋盘"
           }
         }
       }
@@ -1042,7 +1102,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等 Oscar 走棋"
+            "value": "等待 Oscar 走棋"
           }
         }
       }
@@ -1072,7 +1132,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你可在 %lld 步内将杀"
+            "value": "你 %lld 步可将杀"
           }
         }
       }
@@ -1122,7 +1182,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你稍落后"
+            "value": "你稍劣"
           }
         }
       }
@@ -1142,7 +1202,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你落后"
+            "value": "你处于劣势"
           }
         }
       }
@@ -1162,7 +1222,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不动"
+            "value": "未走棋"
           }
         }
       }

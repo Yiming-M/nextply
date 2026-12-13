@@ -254,6 +254,17 @@ Yiming found the board, pieces and arrow too classic. ChessUI's board takes only
 
 Checks: all 62 tests in 11 suites pass (`swift test`, the timing test skipped); the Debug app builds without compiler warnings. Screenshots were taken from background instances in Chinese at 960×955 (Live on recording `13-06-07` with Yiming as Black, after 1. e4 and in check after 20. Nf7+, both appearances; Analysis after 1. e4 e5). In a background Analysis window, `orca computer` drags played 1. e4, a click on g8 then f6 played 1... Nf6, a7–a8 opened the picker and the knight gave `a8=N`, and a click beside the picker cancelled it. Background clicks reach buttons but not the board (the old ChessUI board ignored them too), so the clicks were sent as zero-length drags.
 
+### UI text polish
+
+Yiming asked for the interface text to be polished and to lose its machine-translated feel, by Gemini 4 Neon at high effort. Gemini (Antigravity CLI, model `gemini-4-neon-high`, effort high, read-only) saw all 118 catalogue strings with where each appears and how much room it has, and proposed 42 changes; after review and one round of feedback 34 strings changed (all 34 in Chinese, 10 of them also in English).
+
+- Chinese: no 「请」 or 「把…复制为」, standard chess terms, and one word per concept: 识别棋子 (learn the pieces), 框住棋盘, 跟踪 and 跟丢, 计算中 (the engine is searching), and the evaluation ladder 你大优 / 你占优 / 你稍优 / 均势 / 你稍劣 / 你处于劣势 / 你大劣. The picker label 「我执」 is now 「我方」.
+- English: shorter wording in a few help texts, and "Relearn Pieces" for "Learn Pieces Again".
+- Kept as they were: the spoken register of the status line and empty states (没找到棋盘, 读不出棋盘, 看不准是哪一步, 还没选窗口, 还没有着法。), which Gemini wanted to make formal (未找到, 无法读取, 暂无).
+- Keys did not change. Where the English changed, the new text is the key's English localisation in the catalogue, so the code still names the old English text (`Button("Learn Pieces Again")` shows "Relearn Pieces").
+
+Checks: the 118 strings the compiler extracts match the catalogue exactly, every string has both languages with the same placeholders, and the built app's `en.lproj` holds the 10 English changes. All 62 tests in 11 suites pass; the Debug app builds without warnings.
+
 ### Not verified
 
 - A live game in the app with this build: the steady suggestion and the selected piece are verified on the recordings and the test page only. The capture needs the system picker, which only Yiming can operate.
