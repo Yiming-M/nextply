@@ -1,0 +1,6 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+.build/
+# Debug frame recordings of Duolingo (copyrighted art) never go into git
+Fixtures/Recorded/
