@@ -25,7 +25,7 @@ public struct MoveTracker: Sendable {
     }
 
     public enum Status: Sendable, Equatable {
-        /// The board shows the confirmed position.
+        /// The board shows the confirmed position (possibly with one of the side to move's pieces selected).
         case synchronised
         /// The board is changing, or has not been still long enough to interpret.
         case waitingForStableFrame
@@ -103,7 +103,7 @@ public struct MoveTracker: Sendable {
         guard isSettled else {
             if let gameEnd {
                 status = gameEnd
-            } else if evidence.shows(position.board, settings) {
+            } else if evidence.shows(position.board, settings, mover: position.state.turn) {
                 status = .synchronised
             } else {
                 // A board that is still changing does not undo a finding about the last still board:
@@ -124,7 +124,7 @@ public struct MoveTracker: Sendable {
     }
 
     private mutating func interpret(_ observation: BoardObservation, evidence: SquareEvidence) -> Change {
-        if evidence.shows(position.board, settings) {
+        if evidence.shows(position.board, settings, mover: position.state.turn) {
             status = gameEnd ?? .synchronised
             return .none
         }
@@ -307,16 +307,24 @@ struct SquareEvidence {
         (0..<SquareLabel.count).min { costs[square * SquareLabel.count + $0] < costs[square * SquareLabel.count + $1] }!
     }
 
-    /// Whether every square's best label is the board's label, or close to it.
+    /// Whether every square's best label is the board's label, or close to it,
+    /// except at most one square holding a piece of `mover`, which may read as anything.
     ///
     /// This is the test for "nothing has changed". It ignores how well the best
-    /// labels match in absolute terms, so a selected piece drawn larger, legal-move
-    /// dots or a hover effect do not count as a change; committing a move needs `score(_:_:).fits`.
-    func shows(_ board: Board, _ settings: MoveTracker.Settings) -> Bool {
+    /// labels match in absolute terms, so legal-move dots or a hover effect do not
+    /// count as a change; committing a move needs `score(_:_:).fits`. The excused
+    /// square is the piece the player has selected: Duolingo draws it enlarged and
+    /// lifted, and in Yiming's recordings a selected queen read as a king, a king as
+    /// a queen and a knight on the back row as an empty square. A move always changes
+    /// a square that held no piece of the mover (its destination), so it is never excused.
+    func shows(_ board: Board, _ settings: MoveTracker.Settings, mover: PieceColor) -> Bool {
+        var excused = false
         for square in 0..<64 {
-            let cost = costs[square * SquareLabel.count + SquareLabel.index(of: board[square])]
+            let piece = board[square]
+            let cost = costs[square * SquareLabel.count + SquareLabel.index(of: piece)]
             if cost - best[square] > settings.relativeTolerance {
-                return false
+                guard !excused, piece?.color == mover else { return false }
+                excused = true
             }
         }
         return true

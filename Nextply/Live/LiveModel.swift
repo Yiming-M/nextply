@@ -29,7 +29,7 @@ final class LiveModel {
 
     init(capture: ScreenCapture, engine: any ChessEngine) {
         self.capture = capture
-        session = LiveSession(engine: engine, searchLimit: AnalysisModel.searchLimit, lineCount: AnalysisModel.lineCount)
+        session = LiveSession(engine: engine, lineCount: AnalysisModel.lineCount)
         capture.onBoard = { [weak self] image in
             guard let self else { return }
             session.receive(image, region: capture.boardRegion)

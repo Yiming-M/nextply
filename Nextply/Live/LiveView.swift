@@ -390,7 +390,7 @@ private struct SuggestionCard: View {
     @ViewBuilder private func best(_ move: Move, in position: Position) -> some View {
         let analysis = model.session.shownAnalysis
         HStack {
-            Text(analysis?.bestMove == nil ? LocalizedStringKey("Best move · thinking") : LocalizedStringKey("Best move"))
+            Text("Best move")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
             Spacer()

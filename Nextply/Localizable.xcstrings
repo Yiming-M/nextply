@@ -191,16 +191,6 @@
         }
       }
     },
-    "Best move · thinking": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最佳着法 · 计算中"
-          }
-        }
-      }
-    },
     "Bishop": {
       "localizations": {
         "zh-Hans": {

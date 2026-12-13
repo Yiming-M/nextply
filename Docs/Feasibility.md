@@ -215,9 +215,36 @@ Yiming found the Live tab crude: all English, nothing could be copied, long sent
 - Text is selectable in both tabs. Copy buttons and Edit menu commands copy the position (FEN, ⇧⌘C), the game (PGN, ⌥⌘C) and the best line (⌃⌘C), in whichever tab is shown. Shortcuts: Choose Window ⌘O, Stop ⌘., Undo ⌘Z, Flip Board ⇧⌘F, New Game ⇧⌘N.
 - Screenshots were taken without touching the foreground: separate Debug instances started with `open -g -n` and Debug-only launch arguments (`-NextplyDemoFrames`, `-NextplyDemoRegion`, `-NextplyDemoPlayer`, `-NextplyDemoTab`, `-NextplyDemoAppearance`) that play a window capture as if captured, and window screenshots through Orca's background window capture. The states shown: not set up, framing the board, the user's move with a suggestion, Oscar's move, lost (a capture with both black knights painted out), the Analysis tab, the user's move in English, and the light appearance.
 
+### A steady suggestion, and a selected piece (fourth game, live, not recorded)
+
+Yiming played a live game with build `06a879e`. Tracking held up, but the suggested move sometimes changed just as they were about to play it, and sometimes disappeared after they selected a piece. The game was not recorded; both causes were found on the earlier recordings.
+
+**Why the suggestion changed.** The Live tab showed the engine's first line from its first update on (depth 1, milliseconds after the position was confirmed) and replaced it with every deeper iteration until the engine finished. Measured on the 59 positions on Yiming's turn in the two light-theme games (`13-06-07` and `15-44-22`), with the Live tab's request (1 s, three lines): Arasan usually finished after 1.0 to 3.3 s (median 1.3 to 1.4 s; a few positions with a forced line ended at once; on some positions it overshoots `movetime` far more than the timing table in section 2 shows), and its top move after 1 s was not its final choice in 11 to 16 of the 59. Waiting longer barely deepens the search:
+
+| Build | Median depth at 0.3 / 0.5 / 0.8 / 1.0 s | Move at 0.5 s / 0.8 s outside the final top three | Move at 0.5 s / 0.8 s in the final top three but 0.3 pawn or more below the best |
+|---|---|---|---|
+| Debug (what Yiming runs) | 9 / 9 / 10 / 10 | 4 / 0 of 59 | 11 / 8 of 59 |
+| Release | 13 / 14 / 15 / 15 | 0 / 0 of 59 | 0 / 1 of 59 |
+
+"Final" is the engine's last update of a 1 s search (depth 10 to 12 in Debug, 14 to 19 in Release); lines 2 and 3 can be a depth behind line 1, so the score comparisons are estimates.
+
+**What changed.** `LiveSession` decides the suggestion once per position. It asks the engine for 0.8 s (`go movetime 800`, three lines) and shows "Thinking…" meanwhile. At 0.8 s it takes the engine's best line at that moment (its final choice if it finished sooner; its first line, if it has none yet), then stops the search. The move, the arrow, the evaluation, the depth and the top lines all come from that one update and stay until the position changes. There is no refinement afterwards: by the numbers above a later change would rarely be worth more than a fraction of a pawn, and any change is what Yiming complained about. 0.8 s rather than 0.5 s because in the Debug build a 0.5 s move was outside the final top three in 4 positions; rather than 1 s to keep acceptance check 3. Latency: a position is confirmed 0.4 to 0.45 s after the board comes to rest, so the move appears about 1.2 to 1.25 s after Oscar's move ends. Before, an unstable first move appeared after about 0.45 s and the final one after 1.5 to 3.7 s. Acceptance check 3 (first suggestion within 1 s of a confirmed position) holds: 0.80 to 0.83 s with the real engine in a Debug build (`liveSuggestionWithinOneSecondOfConfirmation`, including runs of the whole suite).
+
+**Why the suggestion disappeared.** Duolingo draws the selected piece enlarged and lifted, with grey dots on its targets; the dots read as empty squares and never mattered. Usually the enlarged piece still fit its label within the tolerance, but a selected queen read as a king, a king as a queen, and a knight on the back row as an empty square, with the true label 0.5 to 2.2 above the best (tolerance 0.35). The board then no longer showed the confirmed position, and 0.4 s into a still selection the tracker reported Lost: the status turned red ("Lost track") and the suggestion vanished until the move was made. In the recordings this happened on 6 of Yiming's 59 moves (game 1: frames 52, 93, 373 and 647; game 2: frames 19 and 144); these are the six brief Lost episodes reported above.
+
+**What changed.** The tracker's test for "nothing has changed" now allows one square holding a piece of the side to move to read as anything: the selected piece. A move always changes a square that held none of the mover's pieces (its destination), so a real move is never excused; two odd squares, or an odd square of the other side, still count as a change. In `LiveSession`, a board that is only changing no longer ends the "synchronised" display after 1 s: the confirmed position keeps its status and suggestion until a still board is interpreted, that is until a move is committed, or Lost or Ambiguous, which show at once. The time-based hold and its timer are gone. (The 1 s hold itself was not the cause: the session re-reads a still board every 0.45 s, which kept the hold fresh.)
+
+Results (`swift test`, Debug):
+
+- Replays: the same moves and the same 106 commits on the same frames in all five recordings. Lost on Yiming's turn: 6 times before, none now. The selection frames now count as stable synchronised frames: game 1, 844 frames, 99.852 % (80 wrong of 54,016); game 2, 762 frames, 99.399 % (293 wrong of 48,768); the 22 additional wrong squares are the selected piece on the frames that were Lost before. The dark-theme game is unchanged (100 %).
+- In a replay simulation of what the Live tab shows, the suggestion was never hidden on Yiming's turn before their move was committed, in all three games.
+- On the test page, a still frame with White's pawn 50 to 200 ms into its 250 ms slide from e4 to e5 now reads as the unchanged position, like a selected piece; the end of the slide commits the move as before.
+- New tests: `aSelectedPieceIsTheSamePosition` (tracker); `theSuggestionIsDecidedOnceAndDoesNotFlip` (an engine whose top move flips every 50 ms for 2 s and then picks a third move: nothing before 0.8 s, then one suggestion that never changes, and the search stopped); `theSuggestionStaysWhileAPieceIsSelected` (frames 139 to 155 of `15-44-22` in real time: the knight on b1 selected for 1.4 s and held 1 s longer, then 4. Nbd2; "your move" and the suggestion stay throughout and go when the move is committed). The selection test fails without the tracker change (Lost from frame 145); the changing-board part of `suggestsOnlyOnTheUsersTurnAndOnlyForTheCurrentPosition` fails with the old 1 s hold. Two older tracker tests used a missing white piece on White's turn as their example of a changed board, which now reads as a selected piece; they use Black's knight and two covered squares instead.
+- All 62 tests in 11 suites passed (61 ran; the opt-in timing test skipped), twice. The Debug app builds with no compiler warnings, and the 118 strings the compiler extracts match the catalog exactly ("Best move · thinking" is gone: a decided suggestion always has its move).
+
 ### Not verified
 
-- A live game in the app with this build. Yiming's live game with the stage-2 build never calibrated because of the loose selection; the fix is verified on that game's recording, not yet live. The capture needs the system picker, which only Yiming can operate.
+- A live game in the app with this build: the steady suggestion and the selected piece are verified on the recordings and the test page only. The capture needs the system picker, which only Yiming can operate.
 - Duolingo's promotion picker, en passant and castling by Black: none happened in the recorded game. White's castling (5. O-O) was recovered. The promotion logic is tested on the test page and in unit tests.
 - Thresholds were tuned on the first Duolingo game; the second game (as White) recovered every move with them unchanged.
 - Attaching mid-game: calibration needs the starting position (or White's first move), so Nextply must be tracking before the game starts.
@@ -225,11 +252,11 @@ Yiming found the Live tab crude: all English, nothing could be copied, long sent
 
 ## Blockers and open points
 
-- Live play with hints has not been tried in the app (section 7, "Not verified"); it needs Yiming at the system picker.
+- Live play with this build has not been tried (section 7, "Not verified"); it needs Yiming at the system picker.
 - Release distribution (Developer ID certificate, notarization, dmg, Homebrew cask) is not set up.
 - Window resizing during capture is not handled: the stream keeps the size chosen at the start and scales the window into it, so the normalised board region stays valid only if the window keeps its aspect ratio.
-- The engine overshoots `movetime` by up to about 0.5 s; budgets should be chosen with that in mind.
+- The engine overshoots `movetime`: with 1 s and three lines it finished after up to 3.3 s on positions from Yiming's games. The Live tab no longer depends on it (it decides at 0.8 s and stops the search); the Analysis tab still shows the engine's lines as they arrive, so its best move can change for up to a few seconds.
 
 ## Next recommended step
 
-Yiming plays another game against Oscar with this build and the Debug recorder on, following the README ("Playing against Oscar"): a rough box around the board, then check that the green grid lies on the squares.
+Yiming plays another game against Oscar with this build and the Debug recorder on, following the README ("Playing against Oscar"), and checks that the suggestion stays put once shown, also while a piece is selected.

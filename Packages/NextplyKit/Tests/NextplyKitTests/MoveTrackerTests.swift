@@ -217,9 +217,10 @@ struct MoveTrackerTests {
     @Test func aTransientEmptySquareCommitsNothing() throws {
         var tracker = MoveTracker(orientation: .whiteAtBottom)
         tracker.observe(observation(Position.standard.board), at: .seconds(0))
-        // For 300 ms the knight is missing from g1 and not yet on f3 (mid-animation), then it is back.
+        // For 300 ms Black's knight is missing from g8 and not yet on f6 (mid-animation), then it is back.
+        // (A piece of the side to move missing could be the selected piece; see `aSelectedPieceIsTheSamePosition`.)
         var missing = Position.standard.board
-        missing["g1"] = nil
+        missing["g8"] = nil
         tracker.observe(observation(missing), at: .seconds(1))
         tracker.observe(observation(missing), at: .seconds(1.3))
         #expect(tracker.status == .waitingForStableFrame)
@@ -227,6 +228,29 @@ struct MoveTrackerTests {
         tracker.observe(observation(Position.standard.board), at: .seconds(2))
         #expect(tracker.moves.isEmpty)
         #expect(tracker.status == .synchronised)
+        #expect(tracker.revision == 0)
+    }
+
+    @Test func aSelectedPieceIsTheSamePosition() throws {
+        // Duolingo draws the selected piece enlarged, so its square may read as anything: here White's queen as a king.
+        var tracker = MoveTracker(orientation: .whiteAtBottom)
+        tracker.observe(observation(Position.standard.board), at: .seconds(0))
+        let queenAsKing = [Piece(kind: .king, color: .white)]
+        let selected = observation(Position.standard.board, unclear: ["d1": (queenAsKing, 0.3)])
+        tracker.observe(selected, at: .seconds(1))
+        #expect(tracker.status == .synchronised)
+        #expect(tracker.observe(selected, at: .seconds(1.5)) == .none)
+        #expect(tracker.status == .synchronised)
+        // Only one square, and only a piece of the side to move.
+        let twoSquares = observation(Position.standard.board, unclear: ["d1": (queenAsKing, 0.3), "e1": ([nil], 0.3)])
+        tracker.observe(twoSquares, at: .seconds(2))
+        tracker.observe(twoSquares, at: .seconds(2.5))
+        #expect(tracker.status == .lost)
+        let blackPiece = observation(Position.standard.board, unclear: ["d8": ([Piece(kind: .king, color: .black)], 0.3)])
+        tracker.observe(blackPiece, at: .seconds(3))
+        tracker.observe(blackPiece, at: .seconds(3.5))
+        #expect(tracker.status == .lost)
+        #expect(tracker.moves.isEmpty)
         #expect(tracker.revision == 0)
     }
 
@@ -272,9 +296,9 @@ struct MoveTrackerTests {
     @Test func lostRecoversByItselfAndDoesNotFlickerMeanwhile() throws {
         var tracker = MoveTracker(orientation: .whiteAtBottom)
         tracker.observe(observation(Position.standard.board), at: .seconds(0))
-        // Something covers e2 and e4 (both unclear) and stays: lost.
+        // Something covers d2 and e2 (both unclear) and stays: lost.
         let covered = observation(Position.standard.board, unclear: [
-            "e2": ([nil], 1.5), "e4": ([nil], 1.5),
+            "d2": ([nil], 1.5), "e2": ([nil], 1.5),
         ])
         tracker.observe(covered, at: .seconds(1))
         tracker.observe(covered, at: .seconds(1.5))
@@ -284,7 +308,7 @@ struct MoveTrackerTests {
         }
         // While the board changes, the status stays lost rather than alternating with waiting.
         var changing = Position.standard.board
-        changing["g1"] = nil
+        changing["g8"] = nil
         tracker.observe(observation(changing), at: .seconds(2))
         guard case .lost = tracker.status else {
             Issue.record("expected lost while changing, got \(tracker.status)")

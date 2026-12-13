@@ -4,7 +4,8 @@ import Observation
 
 /// Live tracking of one game from board images: calibration from the starting
 /// position, recognition and the move tracker, and engine analysis of the
-/// tracked game on the user's turn while the tracker is synchronised.
+/// tracked game on the user's turn while the tracker is synchronised. The
+/// suggestion is decided once per position (see `thinkingTime`) and does not change.
 ///
 /// Images are processed one at a time off the main actor, newest first. When no
 /// new image arrives, the latest observation is interpreted again once the
@@ -45,22 +46,26 @@ public final class LiveSession {
         didSet { updateAnalysis() }
     }
 
-    /// The latest analysis, for the tracker revision `analysedRevision`.
+    /// The decided analysis, for the tracker revision `searchRevision`: set once, `thinkingTime` after
+    /// the search started (or when the engine finished, if sooner), and always with a `bestMove`.
     public private(set) var analysis: AnalysisUpdate?
+    /// Whether the engine is thinking and the suggestion is not decided yet.
     public private(set) var isSearching = false
     public private(set) var engineError: String?
     /// Called after every change of the tracked game, its status or the analysis.
     public var onChange: (() -> Void)?
 
     private let engine: any ChessEngine
-    private let searchLimit: SearchLimit
     private let lineCount: Int
     private var search: Task<Void, Never>?
-    /// When the tracker was last synchronised, and at which revision; for `displayedStatus`.
-    private var synchronisedAt: (revision: Int, instant: ContinuousClock.Instant)?
-    private var holdExpiry: Task<Void, Never>?
+    /// Decides the suggestion at the end of `thinkingTime`.
+    private var decision: Task<Void, Never>?
+    /// The engine's latest update while it thinks; not shown.
+    private var pendingAnalysis: AnalysisUpdate?
     /// The tracker revision the current search and `analysis` belong to.
     private var searchRevision: Int?
+    /// The latest tracker revision whose position the board has shown; for `displayedStatus`.
+    private var confirmedRevision: Int?
 
     private enum Work: Sendable {
         case image(CGImage, Duration, CGRect?)
@@ -79,9 +84,8 @@ public final class LiveSession {
     private var generation = 0
     private let origin = ContinuousClock.now
 
-    public init(engine: any ChessEngine, searchLimit: SearchLimit, lineCount: Int) {
+    public init(engine: any ChessEngine, lineCount: Int) {
         self.engine = engine
-        self.searchLimit = searchLimit
         self.lineCount = lineCount
     }
 
@@ -99,20 +103,31 @@ public final class LiveSession {
         return try! Game.replay(initialPosition: tracker.start, moves: tracker.moves)
     }
 
-    /// Whether a suggestion belongs on screen: synchronised, and the user's turn.
+    /// Whether a suggestion belongs on screen: synchronised (as displayed), and the user's turn.
     public var isSuggesting: Bool {
         guard let tracker, displayedStatus == .synchronised, let playerColor else { return false }
         return tracker.position.state.turn == playerColor
     }
 
-    /// How long a board that starts changing right after it was synchronised still shows as synchronised.
-    public static let statusHold: Duration = .seconds(1)
+    /// How long the engine thinks on the user's turn before the suggestion is decided: the engine's
+    /// best line at that moment, or its final choice if it finishes sooner, becomes the suggestion for
+    /// the position, and the search stops. Until then the suggestion is nil ("thinking"); afterwards it
+    /// stays until the position changes. If the engine has no line yet (it is still starting), its first
+    /// line decides.
+    ///
+    /// Why 0.8 s: on the positions of Yiming's two recorded games, Arasan's first move kept changing
+    /// between nearly equal moves until it finished, which with a 1 s budget took 1.0 to 3.3 s, so a
+    /// streamed suggestion changed under the user's hand. Waiting longer than 0.3 s barely raised the
+    /// depth (Debug build: 9 at 0.3 s, 10 at 0.8 s; Release: 13 and 15, medians), but in the Debug build
+    /// a move decided at 0.5 s was outside the engine's final top three lines in 4 of 59 positions and
+    /// at 0.8 s in none. 0.8 s also keeps the suggestion within 1 s of the confirmed position.
+    public static let thinkingTime: Duration = .milliseconds(800)
 
-    /// The tracker's status as shown. When the board starts changing (a piece
-    /// picked up, a hover, an animation) right after it was synchronised, it
-    /// still shows as synchronised for up to `statusHold`, so the status and the
-    /// suggestion do not flicker. The confirmed position is the same during the
-    /// hold; a committed move, or any other status, shows at once.
+    /// The tracker's status as shown. While the board is changing (a piece picked
+    /// up, an animation, a move being played) the confirmed position is the same,
+    /// so a position the board has already shown still shows as synchronised,
+    /// with its suggestion, until a still board says otherwise: a committed move,
+    /// or lost or ambiguous, which show at once.
     public private(set) var displayedStatus: MoveTracker.Status?
 
     /// The analysis to show: only for the tracked position, and only while `isSuggesting`.
@@ -121,9 +136,9 @@ public final class LiveSession {
         return analysis
     }
 
-    /// The suggested move: the engine's final choice, or its current first line while it searches.
+    /// The suggested move, once decided.
     public var suggestedMove: Move? {
-        shownAnalysis?.bestMove ?? shownAnalysis?.lines.first?.moves.first
+        shownAnalysis?.bestMove
     }
 
     /// The board as currently recognised, as a FEN for the user to check and
@@ -346,29 +361,17 @@ public final class LiveSession {
     // MARK: Analysis
 
     private func updateDisplayedStatus() {
-        holdExpiry?.cancel()
-        holdExpiry = nil
         guard let tracker else {
             displayedStatus = nil
-            synchronisedAt = nil
+            confirmedRevision = nil
             return
         }
-        let now = ContinuousClock.now
         if tracker.status == .synchronised {
-            synchronisedAt = (tracker.revision, now)
+            confirmedRevision = tracker.revision
         }
-        if tracker.status == .waitingForStableFrame, let synchronisedAt, synchronisedAt.revision == tracker.revision,
-           now - synchronisedAt.instant < Self.statusHold {
+        // The tracker waits only after showing the position (or before it was ever shown, after a calibration or a reset).
+        if tracker.status == .waitingForStableFrame, confirmedRevision == tracker.revision {
             displayedStatus = .synchronised
-            let remaining = Self.statusHold - (now - synchronisedAt.instant)
-            holdExpiry = Task {
-                do {
-                    try await Task.sleep(for: remaining)
-                } catch {
-                    return
-                }
-                updateAnalysis()
-            }
         } else {
             displayedStatus = tracker.status
         }
@@ -396,29 +399,55 @@ public final class LiveSession {
             return
         }
         isSearching = true
-        let stream = engine.analyse(position, limit: searchLimit, lineCount: lineCount)
+        let stream = engine.analyse(position, limit: .moveTime(Self.thinkingTime), lineCount: lineCount)
+        let deadline = ContinuousClock.now + Self.thinkingTime
         search = Task {
             do {
                 for try await update in stream {
                     // Results for an earlier position are dropped.
-                    guard revision == self.searchRevision else { return }
-                    analysis = update
-                    onChange?()
+                    guard revision == self.searchRevision, isSearching else { return }
+                    pendingAnalysis = update
+                    if update.bestMove != nil || (ContinuousClock.now >= deadline && !update.lines.isEmpty) {
+                        break
+                    }
                 }
             } catch {
-                guard revision == self.searchRevision else { return }
+                guard revision == self.searchRevision, isSearching else { return }
                 engineError = "Engine error: \(error)"
             }
-            if revision == self.searchRevision {
-                isSearching = false
-                onChange?()
-            }
+            guard revision == self.searchRevision else { return }
+            decide()
         }
+        decision = Task {
+            do {
+                try await Task.sleep(until: deadline)
+            } catch {
+                return
+            }
+            guard revision == self.searchRevision, pendingAnalysis?.lines.isEmpty == false else { return }
+            decide()
+        }
+    }
+
+    /// Fixes the suggestion for the searched position from the engine's latest update, and stops the search.
+    private func decide() {
+        guard isSearching else { return }
+        isSearching = false
+        if let update = pendingAnalysis, let first = update.lines.first?.moves.first {
+            analysis = AnalysisUpdate(lines: update.lines, bestMove: update.bestMove ?? first, elapsed: update.elapsed)
+        }
+        pendingAnalysis = nil
+        search?.cancel()
+        decision?.cancel()
+        onChange?()
     }
 
     private func stopSearch() {
         search?.cancel()
         search = nil
+        decision?.cancel()
+        decision = nil
+        pendingAnalysis = nil
         searchRevision = nil
         analysis = nil
         engineError = nil

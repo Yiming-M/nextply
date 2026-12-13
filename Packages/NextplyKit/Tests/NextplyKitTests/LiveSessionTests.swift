@@ -1,5 +1,6 @@
 import ChessCore
 import ChessUCI
+import CoreGraphics
 import Foundation
 import NextplyKit
 import Synchronization
@@ -28,7 +29,7 @@ struct LiveSessionTests {
     @Test func suggestsOnlyOnTheUsersTurnAndOnlyForTheCurrentPosition() async throws {
         let page = try await TestBoardPage(flipped: false)
         let engine = ScriptedEngine()
-        let session = LiveSession(engine: engine, searchLimit: .moveTime(.seconds(1)), lineCount: 3)
+        let session = LiveSession(engine: engine, lineCount: 3)
 
         // The starting position: calibration, then the board is confirmed after the settle time. White (bottom) to move: the user's turn.
         session.receive(try await page.image(at: 0), region: Self.region)
@@ -52,12 +53,20 @@ struct LiveSessionTests {
         #expect(engine.requests.last?.moves.map(\.description) == ["e2e4", "d7d5"])
         #expect(session.suggestedMove == afterD5.legalMoves.first)
 
-        // A board that starts changing keeps the suggestion briefly (the confirmed position is the same),
-        // so it does not flicker; a board that then stays unexplained hides it.
-        session.receive(try await page.image(at: page.plies[2].start + 100), region: Self.region)
-        _ = try await Self.wait { session.tracker?.status == .waitingForStableFrame }
-        #expect(session.displayedStatus == .synchronised)
-        #expect(session.suggestedMove == afterD5.legalMoves.first)
+        // While the board keeps changing (two frames of 2. e5 played and 2... f5 sliding, alternating for 1.5 s),
+        // the confirmed position is the same, so the status and the suggestion stay. Once a board has been
+        // still and stays unexplained, the suggestion goes.
+        let sliding = [try await page.image(at: page.plies[3].start + 50), try await page.image(at: page.plies[3].start + 150)]
+        var hidden = 0
+        for index in 0..<15 {
+            session.receive(sliding[index % 2], region: Self.region)
+            try await Task.sleep(for: .milliseconds(100))
+            if session.displayedStatus != .synchronised || session.suggestedMove != afterD5.legalMoves.first {
+                hidden += 1
+            }
+        }
+        #expect(session.tracker?.status == .waitingForStableFrame)
+        #expect(hidden == 0)
         _ = try await Self.wait(upTo: .seconds(2)) { session.suggestedMove == nil }
         #expect(session.displayedStatus != .synchronised)
 
@@ -74,7 +83,7 @@ struct LiveSessionTests {
         // The engine answers only after 4 s, by which time the position has changed (even when
         // the machine is busy with other tests).
         let engine = ScriptedEngine(delay: .seconds(4))
-        let session = LiveSession(engine: engine, searchLimit: .moveTime(.seconds(1)), lineCount: 1)
+        let session = LiveSession(engine: engine, lineCount: 1)
         session.playerColorChoice = .white
         session.receive(try await page.image(at: 0), region: Self.region)
         _ = try await Self.wait { engine.requests.count == 1 }
@@ -90,13 +99,91 @@ struct LiveSessionTests {
     }
 }
 
+/// The suggestion on the user's turn holds still: decided once per position, and
+/// kept while the user has a piece selected.
+@MainActor
+struct SteadySuggestionTests {
+    @Test func theSuggestionIsDecidedOnceAndDoesNotFlip() async throws {
+        let page = try await TestBoardPage(flipped: false)
+        let engine = FlippingEngine()
+        let session = LiveSession(engine: engine, lineCount: 1)
+        session.receive(try await page.image(at: 0), region: LiveSessionTests.region)
+        _ = try await LiveSessionTests.wait { engine.requestedAt != nil }
+        // Sample the suggestion until well after the engine would have finished (it reports for 2 s).
+        var shown: [(at: Duration, analysis: AnalysisUpdate?)] = []
+        while engine.requestedAt!.duration(to: .now) < .seconds(2.5) {
+            shown.append((engine.requestedAt!.duration(to: .now), session.shownAnalysis))
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let decided = try #require(shown.first { $0.analysis != nil })
+        // "Thinking" until the decision, then the engine's line at that moment (not its final choice), unchanged
+        // to the end. How soon after `thinkingTime` it shows depends on the main actor, which other tests keep busy;
+        // the real engine's latency is checked by `liveSuggestionWithinOneSecondOfConfirmation`.
+        #expect(decided.at >= LiveSession.thinkingTime - .milliseconds(20))
+        #expect(shown.drop(while: { $0.analysis == nil }).allSatisfy { $0.analysis == decided.analysis })
+        let legal = Game().legalMoves
+        #expect([legal[0], legal[1]].contains(decided.analysis!.bestMove!))
+        #expect(decided.analysis!.lines.first?.moves.first == decided.analysis!.bestMove)
+        // The search was stopped at the decision, so the engine's later final choice never arrives.
+        #expect(engine.cancelled == 1)
+        session.captureStopped()
+    }
+
+    /// Yiming's second game (`2026-12-13T15-44-22`, local only): after 3... Bb4+,
+    /// Yiming (White) has the knight on b1 selected for 1.4 s, drawn enlarged and
+    /// read as an empty square, then plays 4. Nbd2.
+    nonisolated static let session = ReplayTests.sessions.first { $0.lastPathComponent == "2026-12-13T15-44-22" }
+
+    @Test(.enabled(if: session != nil, "needs the recording 2026-12-13T15-44-22"))
+    func theSuggestionStaysWhileAPieceIsSelected() async throws {
+        let frames = try Replay.frames(in: Self.session!)
+        func image(_ number: Int) throws -> CGImage { try Replay.image(frames[number - 1].url) }
+        let session = LiveSession(engine: ScriptedEngine(), lineCount: 3)
+        session.receive(try image(1), region: LiveSessionTests.region)
+        _ = try await LiveSessionTests.wait { session.tracker != nil }
+        #expect(session.setPosition(fen: "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 1 4") == nil)
+        // Frame 139: the board at rest before the selection.
+        session.receive(try image(139), region: LiveSessionTests.region)
+        _ = try await LiveSessionTests.wait { session.suggestedMove != nil }
+        let suggestion = session.suggestedMove
+
+        // Frames 140 to 153 (the knight selected) as recorded, the last one held for 1 s longer
+        // (before the fix, the tracker reported Lost 0.4 s into a still selection).
+        var hidden: [Int: String] = [:]
+        for number in 140...153 {
+            session.receive(try image(number), region: LiveSessionTests.region)
+            let hold: Duration = number < 153 ? .milliseconds(frames[number].milliseconds - frames[number - 1].milliseconds) : .seconds(1)
+            let start = ContinuousClock.now
+            while start.duration(to: .now) < hold {
+                if session.suggestedMove != suggestion || session.displayedStatus != .synchronised {
+                    hidden[number] = hidden[number] ?? "frame \(number): \(session.displayedStatus.map { "\($0)" } ?? "-"), \(session.suggestedMove.map { "\($0)" } ?? "no suggestion")"
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+        }
+        #expect(hidden.isEmpty, "\(hidden.sorted { $0.key < $1.key }.map(\.value))")
+        #expect(session.tracker?.moves.isEmpty == true)
+
+        // The knight goes to d2 (frames 154 and 155, then still): the move is committed and the suggestion goes.
+        session.receive(try image(154), region: LiveSessionTests.region)
+        try await Task.sleep(for: .milliseconds(100))
+        session.receive(try image(155), region: LiveSessionTests.region)
+        _ = try await LiveSessionTests.wait { session.tracker?.moves.count == 1 }
+        let knightToD2 = try Move(string: "b1d2")
+        #expect(session.tracker?.moves == [knightToD2])
+        #expect(session.suggestedMove == nil)
+        #expect(session.displayedStatus == .synchronised)
+        session.captureStopped()
+    }
+}
+
 extension ArasanEngineTests {
     /// Acceptance check 3: the first suggestion appears within 1 second of the
     /// position being confirmed, with the real engine (already started).
     @Test @MainActor func liveSuggestionWithinOneSecondOfConfirmation() async throws {
         _ = try await Self.search(try Self.position(Position.standardStartingFEN), .depth(1))
         let page = try await TestBoardPage(flipped: false)
-        let session = LiveSession(engine: Self.engine, searchLimit: .moveTime(.seconds(1)), lineCount: 3)
+        let session = LiveSession(engine: Self.engine, lineCount: 3)
         session.receive(try await page.image(at: 0), region: LiveSessionTests.region)
         _ = try await LiveSessionTests.wait { session.suggestedMove != nil }
         session.receive(try await page.image(at: page.plies[0].end + 100), region: LiveSessionTests.region)
@@ -143,6 +230,44 @@ final class ScriptedEngine: ChessEngine {
             guard case .cancelled = termination else { return }
             task.cancel()
             state.withLock { $0.cancelled.append(position) }
+        }
+        return stream
+    }
+
+    func shutdown() async {}
+}
+
+/// A stand-in engine whose best move flips at every depth: a line every 50 ms
+/// for 2 s, its first move alternating between the position's first two legal
+/// moves, then a final choice of its third legal move.
+final class FlippingEngine: ChessEngine {
+    private let state = Mutex<(requestedAt: ContinuousClock.Instant?, cancelled: Int)>((nil, 0))
+
+    var requestedAt: ContinuousClock.Instant? { state.withLock { $0.requestedAt } }
+    var cancelled: Int { state.withLock { $0.cancelled } }
+
+    func analyse(_ position: EnginePosition, limit: SearchLimit, lineCount: Int) -> AsyncThrowingStream<AnalysisUpdate, any Error> {
+        state.withLock { $0.requestedAt = .now }
+        let (stream, continuation) = AsyncThrowingStream<AnalysisUpdate, any Error>.makeStream()
+        let task = Task {
+            let legal = Game(position: position.current).legalMoves
+            for depth in 1...40 {
+                do {
+                    try await Task.sleep(for: .milliseconds(50))
+                } catch {
+                    return
+                }
+                let line = AnalysisLine(rank: 1, depth: depth, score: .centipawns(depth % 2 == 0 ? 30 : -30), moves: [legal[depth % 2]])
+                continuation.yield(AnalysisUpdate(lines: [line], bestMove: nil, elapsed: .milliseconds(50 * depth)))
+            }
+            let final = AnalysisLine(rank: 1, depth: 41, score: .centipawns(50), moves: [legal[2]])
+            continuation.yield(AnalysisUpdate(lines: [final], bestMove: legal[2], elapsed: .seconds(2)))
+            continuation.finish()
+        }
+        continuation.onTermination = { [self] termination in
+            guard case .cancelled = termination else { return }
+            task.cancel()
+            state.withLock { $0.cancelled += 1 }
         }
         return stream
     }
