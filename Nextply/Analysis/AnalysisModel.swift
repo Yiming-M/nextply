@@ -53,7 +53,7 @@ final class AnalysisModel {
     }
 
     var pgn: String {
-        ChessWords.pgn(start: start, moves: moves, status: game.status)
+        ChessWords.pgn([MoveTracker.Segment(start: start, moves: moves)], status: game.status)
     }
 
     var bestLine: String? {

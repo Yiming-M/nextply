@@ -774,6 +774,16 @@
         }
       }
     },
+    "Missed some moves: resumed from the board.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漏看了几步，已从当前棋盘继续跟踪。"
+          }
+        }
+      }
+    },
     "Moves": {
       "localizations": {
         "zh-Hans": {
@@ -1089,18 +1099,12 @@
         }
       }
     },
-    "The board doesn't match the last position or any legal move from it. Nextply keeps watching and picks up again by itself when it does. If it doesn't, restart or set the position in Settings.": {
+    "The board doesn't match the last position or any legal move from it. Nextply keeps watching and resumes automatically from the board once it's still and makes sense. Otherwise, restart or set the position in Settings.": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The board doesn't match the last position or any legal move from it. Nextply keeps watching and resumes automatically once it matches again. Otherwise, restart or set the position in Settings."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前棋盘与上一局面及任何合法着法都对不上。Nextply 会继续等待，对上后自动恢复跟踪；如果一直没恢复，可在“设置”中从开局重来或设置局面。"
+            "value": "当前棋盘与上一局面及任何合法着法都对不上。Nextply 会继续等待，棋盘静止且局面合理后，会自动从当前棋盘继续跟踪；如果一直没恢复，可在“设置”中从开局重来或设置局面。"
           }
         }
       }
@@ -1443,6 +1447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "未走棋"
+          }
+        }
+      }
+    },
+    "“…” marks moves Nextply didn't see.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“…”表示 Nextply 没看到的着法。"
           }
         }
       }

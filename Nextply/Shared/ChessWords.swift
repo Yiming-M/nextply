@@ -103,16 +103,26 @@ enum ChessWords {
         }
     }
 
-    /// A PGN of the game from `start` with `moves`.
-    static func pgn(start: Position, moves: [Move], status: GameStatus) -> String {
+    /// The moves of a tracked game in SAN with move numbers, with "…" where moves were not seen.
+    static func line(_ segments: [MoveTracker.Segment]) -> String {
+        segments.map { AnalysisText.line($0.moves, from: $0.start) }.joined(separator: " … ").trimmingCharacters(in: .whitespaces)
+    }
+
+    /// A PGN of a tracked game: the moves since the last gap (from its position, in a FEN tag), with the
+    /// moves before it, if any, in a comment, since one PGN game cannot have a gap.
+    static func pgn(_ segments: [MoveTracker.Segment], status: GameStatus) -> String {
         let date = Date.now.formatted(.iso8601.year().month().day()).replacingOccurrences(of: "-", with: ".")
+        let last = segments.last!
         // The moves are legal from a validated start, so the export cannot fail.
-        return try! PGNSerializer().pgn(
-            initialPosition: start,
-            moves: moves,
+        let pgn = try! PGNSerializer().pgn(
+            initialPosition: last.start,
+            moves: last.moves,
             tags: [PGNTagPair(name: "Event", value: "Duolingo Chess"), PGNTagPair(name: "Date", value: date)],
             result: PGNResult(terminalStatus: status) ?? .unfinished
         )
+        guard segments.count > 1, let movetext = pgn.range(of: "\n\n") else { return pgn }
+        let earlier = line(Array(segments.dropLast())) + " …"
+        return pgn[..<movetext.upperBound] + "{ \(earlier) } " + pgn[movetext.upperBound...]
     }
 
     static func copy(_ text: String) {

@@ -78,6 +78,40 @@ struct TestBoardTests {
         #expect(replay.tracker?.moves.map(\.description) == page.game)
         #expect(replay.commitTimes.count == page.plies.count / 2)
     }
+
+    /// Yiming's game of 2026-12-13, which Nextply 1.0.1 lost after 13... Qxe2, then two moves more.
+    static let yimingsGame = [
+        "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "e1g1", "f6e4", "f1e1", "e4f6", "f3e5", "c6e5", "e1e5+",
+        "f8e7", "d2d4", "e8g8", "d1e1", "e7d6", "e5e2", "f8e8", "b1c3", "e8e2", "e1e2", "d8e8", "c3d5", "e8e2",
+        "d5f6+", "g7f6", "b5e2", "b7b6", "c1f4", "c8b7",
+    ]
+
+    /// That game in the dark theme, one still frame after each ply, but none while the plies after 13... Qxe2
+    /// are played (three: 14. Nxf6+ gxf6 15. Bxe2; or four: then 15... b6). The tracker continues from the
+    /// board: the side to move from the highlighted square (with three plies, Black: the user's colour
+    /// would be wrong), no castling rights (both sides castled), the fewest plies for the move number.
+    @Test(arguments: [
+        (3, "r1b3k1/pppp1p1p/3b1p2/8/3P4/8/PPP1BPPP/R1B3K1 b - - 0 15"),
+        (4, "r1b3k1/p1pp1p1p/1p1b1p2/8/3P4/8/PPP1BPPP/R1B3K1 w - - 0 16"),
+    ])
+    func continuesFromTheBoardAfterMissedPlies(missed: Int, fen: String) async throws {
+        let page = try await TestBoardPage(flipped: false, dark: true, moves: Self.yimingsGame)
+        var replay = Replay()
+        var times = [0]
+        for (index, ply) in page.plies.enumerated() where !(26..<(26 + missed - 1)).contains(index) {
+            times.append(ply.end + 600)
+        }
+        for (index, time) in times.enumerated() {
+            let next = index + 1 < times.count ? times[index + 1] : nil
+            try replay.feed(try await page.image(at: time), number: index + 1, milliseconds: time, nextMilliseconds: next)
+        }
+        print(replay.summary)
+        #expect(replay.recoveries.map(\.fen) == [fen])
+        #expect(replay.tracker?.earlier.map(\.moves.count) == [26])
+        #expect(replay.tracker?.moves.map(\.description) == Array(page.game.dropFirst(26 + missed)))
+        #expect(replay.tracker?.status == .synchronised)
+        #expect(replay.squaresWrong == 0)
+    }
 }
 
 /// The test page loaded in an offscreen web view, drawn at chosen times.
@@ -100,7 +134,8 @@ final class TestBoardPage: NSObject, WKNavigationDelegate {
     /// The board's squares in view points.
     private(set) var squaresInPoints = CGRect.zero
 
-    init(flipped: Bool, dark: Bool = false) async throws {
+    /// - Parameter moves: another game to play, as UCI moves from the start (a `+` at the end of a move that gives check).
+    init(flipped: Bool, dark: Bool = false, moves: [String]? = nil) async throws {
         var root = URL(filePath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
         let file = root.appending(path: "Fixtures/TestBoard/board.html")
@@ -108,6 +143,11 @@ final class TestBoardPage: NSObject, WKNavigationDelegate {
         components.queryItems = [URLQueryItem(name: "still", value: "1")]
             + (flipped ? [URLQueryItem(name: "flip", value: "1")] : [])
             + (dark ? [URLQueryItem(name: "theme", value: "dark")] : [])
+        if let moves {
+            // A query's "+" reads as a space.
+            components.percentEncodedQueryItems!.append(
+                URLQueryItem(name: "moves", value: moves.joined(separator: ",").replacingOccurrences(of: "+", with: "%2B")))
+        }
         super.init()
         view.navigationDelegate = self
         try await withCheckedThrowingContinuation { continuation in

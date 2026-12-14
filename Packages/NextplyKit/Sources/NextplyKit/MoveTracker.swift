@@ -4,8 +4,10 @@ import ChessCore
 /// interprets each still observation only as the confirmed position itself or
 /// as the board after one or two legal moves from it. It commits moves only
 /// when exactly one of those explanations fits the board clearly, and never
-/// guesses: anything else leaves the confirmed position unchanged and is
-/// reported in `status`.
+/// guesses moves: anything else leaves the confirmed position unchanged and is
+/// reported in `status`. When some moves were missed altogether, it continues
+/// from the board itself, if the board is clear and legal (see `recovered`),
+/// and keeps the moves before the gap in `earlier`.
 public struct MoveTracker: Sendable {
     /// Tolerances, in the units of `BoardObservation` costs.
     public struct Settings: Sendable {
@@ -46,13 +48,40 @@ public struct MoveTracker: Sendable {
         /// The board showed a new game's starting position, so tracking restarted
         /// from it (with any of its first moves committed as usual).
         case newGame
+        /// No moves explained the board, so tracking continued from the board itself as a new
+        /// start; the moves before it went to `earlier`.
+        case recovered
+    }
+
+    /// A stretch of the game followed without a gap: where it starts and the moves from there.
+    public struct Segment: Sendable, Equatable {
+        public let start: Position
+        public let moves: [Move]
+
+        public init(start: Position, moves: [Move]) {
+            self.start = start
+            self.moves = moves
+        }
     }
 
     public let settings: Settings
-    /// Where the tracked history begins: the standard position, or a position the user set.
+    /// Where the tracked history begins: the standard position, a position the user set,
+    /// or the board the tracker continued from after missing some moves.
     public private(set) var start: Position
     /// Moves observed since `start`.
     public private(set) var moves: [Move] = []
+    /// The game before `start` when the tracker continued from the board: one segment per gap,
+    /// oldest first, each followed by moves that were not seen.
+    public private(set) var earlier: [Segment] = []
+    /// The colour the user plays, when set in Settings; otherwise the colour at the bottom of the
+    /// board is taken. Used only to decide whose turn it is on a board continued from, when
+    /// the last move cannot be seen.
+    public var userColor: PieceColor?
+
+    /// The whole tracked game: `earlier`, then the segment from `start`.
+    public var segments: [Segment] {
+        earlier + [Segment(start: start, moves: moves)]
+    }
     public private(set) var orientation: BoardOrientation
     public private(set) var status = Status.waitingForStableFrame
     /// Increases whenever the confirmed position changes.
@@ -80,6 +109,7 @@ public struct MoveTracker: Sendable {
     /// Sets a new confirmed position, an explicit resync point: the history starts
     /// again from here, and the board must settle again before it is interpreted.
     public mutating func reset(to position: Position, orientation: BoardOrientation? = nil) {
+        earlier = []
         restart(from: position, orientation: orientation ?? self.orientation)
         window = nil
         evaluated = nil
@@ -142,13 +172,27 @@ public struct MoveTracker: Sendable {
         for candidate in [orientation, orientation.flipped] {
             let fresh = SquareEvidence(observation, orientation: candidate)
             if case .fits(let sequence) = Self.explain(fresh, from: .standard, settings: settings) {
+                earlier = []
                 restart(from: .standard, orientation: candidate)
                 commit(sequence)
                 return .newGame
             }
         }
         // After the end of the game the board may be replaced by result screens; the game stays ended.
-        status = gameEnd ?? .lost
+        if let gameEnd {
+            status = gameEnd
+            return .none
+        }
+        // Some moves were missed: continue from the board itself, if it can be trusted.
+        if let recovered = Self.recovered(
+            observation, evidence: evidence, after: position, orientation: orientation,
+            userColor: userColor ?? orientation.bottomColor, settings: settings
+        ) {
+            earlier.append(Segment(start: start, moves: moves))
+            restart(from: recovered, orientation: orientation)
+            return .recovered
+        }
+        status = .lost
         return .none
     }
 
@@ -212,6 +256,119 @@ public struct MoveTracker: Sendable {
             ignored.insert(king)
         }
         return evidence.score(board, settings, ignoring: ignored)
+    }
+
+    // MARK: Continuing from the board
+
+    /// The position the board shows, as a new start after missed moves, or nil
+    /// when the board cannot be trusted. It needs:
+    ///
+    /// - nothing standing out on the board but the last move's square (a selected
+    ///   piece, drawn enlarged, stands out too, and may read as another piece or as
+    ///   an empty square: in Yiming's recordings a knight on the back row read as
+    ///   empty, with a clear-looking cost);
+    /// - every square's best label within the absolute tolerance, and on every
+    ///   square whose label differs from `before`, the next label more than the
+    ///   relative tolerance behind (on Yiming's recordings, every square was within
+    ///   the tolerance on 94 to 98 % of the still frames without a selected piece;
+    ///   the rest had something over the board, or a selected piece that did not
+    ///   stand out);
+    /// - plausible material: one king each, at most 16 pieces and 8 pawns per side,
+    ///   and no more extra queens, rooks, bishops and knights than missing pawns;
+    /// - a legal position (no pawn on the first or last rank, the side not to move
+    ///   not in check).
+    ///
+    /// The side to move is the opposite of the piece on the last move's square,
+    /// which Duolingo highlights. If that cannot be seen (no single highlighted
+    /// square, or it is empty), it is `userColor`, or the other side if only that
+    /// is legal. Castling rights are those of `before` whose king and rook still
+    /// stand on their home squares. Duolingo highlights only the destination of a
+    /// move, so a pawn's two-square move cannot be seen and there is no en passant
+    /// square; an en passant capture then is not explained, and the tracker
+    /// continues from the board after it. The move number assumes the fewest plies
+    /// that could have been played (`fewestPlies`).
+    static func recovered(
+        _ observation: BoardObservation, evidence: SquareEvidence, after before: Position,
+        orientation: BoardOrientation, userColor: PieceColor, settings: Settings
+    ) -> Position? {
+        guard observation.highlightedCells.count <= 1 else { return nil }
+        var board = Board()
+        for square in 0..<64 {
+            let label = evidence.bestLabel(square)
+            guard evidence.cost(square, label) <= settings.absoluteTolerance else { return nil }
+            let piece = SquareLabel.piece(at: label)
+            if piece != before.board[square] {
+                guard evidence.isClear(square, settings) else { return nil }
+            }
+            board[square] = piece
+        }
+        guard Self.plausibleMaterial(board) else { return nil }
+
+        let turns: [PieceColor]
+        if let cell = observation.lastMoveCell, let mover = board[orientation.square(row: cell / 8, column: cell % 8)]?.color {
+            turns = [mover.opposite]
+        } else {
+            turns = [userColor, userColor.opposite]
+        }
+        let homes: [(right: Piece, king: Square, rook: Square)] = [
+            (Piece(kind: .king, color: .white), Square(file: 4, rank: 0), Square(file: 7, rank: 0)),
+            (Piece(kind: .queen, color: .white), Square(file: 4, rank: 0), Square(file: 0, rank: 0)),
+            (Piece(kind: .king, color: .black), Square(file: 4, rank: 7), Square(file: 7, rank: 7)),
+            (Piece(kind: .queen, color: .black), Square(file: 4, rank: 7), Square(file: 0, rank: 7)),
+        ]
+        let castling = before.state.castlingRights.filter { right in
+            homes.contains { home in
+                home.right == right && board[home.king] == Piece(kind: .king, color: right.color)
+                    && board[home.rook] == Piece(kind: .rook, color: right.color)
+            }
+        }
+        for turn in turns {
+            let plies = Self.fewestPlies(from: before, to: board, turn: turn)
+            let blackPlies = before.state.turn == .black ? (plies + 1) / 2 : plies / 2
+            var position = before
+            position.board = board
+            position.state.turn = turn
+            position.state.castlingRights = castling
+            position.state.enPassant = nil
+            position.counter.halfMoves = 0
+            position.counter.fullMoves = before.counter.fullMoves + blackPlies
+            if PositionValidator().validationResult(for: position).isValid {
+                return position
+            }
+        }
+        return nil
+    }
+
+    /// One king per side, at most 16 pieces and 8 pawns per side, and no more promoted pieces than missing pawns.
+    static func plausibleMaterial(_ board: Board) -> Bool {
+        for color in [PieceColor.white, .black] {
+            let pieces = board.enumeratedPieces().map(\.1).filter { $0.color == color }
+            func count(_ kind: PieceKind) -> Int { pieces.filter { $0.kind == kind }.count }
+            let promoted = max(count(.queen) - 1, 0) + max(count(.rook) - 2, 0) + max(count(.bishop) - 2, 0) + max(count(.knight) - 2, 0)
+            guard count(.king) == 1, pieces.count <= 16, count(.pawn) <= 8, promoted <= 8 - count(.pawn) else { return false }
+        }
+        return true
+    }
+
+    /// The fewest plies from `before` after which `board` could stand with `turn` to move:
+    /// each side needs at least one move for every square where one of its pieces now
+    /// stands and did not before (a castling counts two, so this may be one too many).
+    static func fewestPlies(from before: Position, to board: Board, turn: PieceColor) -> Int {
+        var arrivals: [PieceColor: Int] = [.white: 0, .black: 0]
+        for square in 0..<64 {
+            if let piece = board[square], piece != before.board[square] {
+                arrivals[piece.color]! += 1
+            }
+        }
+        var plies = 0
+        var moved: [PieceColor: Int] = [.white: 0, .black: 0]
+        var mover = before.state.turn
+        while plies == 0 || moved[.white]! < arrivals[.white]! || moved[.black]! < arrivals[.black]! || mover != turn {
+            moved[mover]! += 1
+            mover = mover.opposite
+            plies += 1
+        }
+        return plies
     }
 
     private static func endStatus(of game: Game) -> Status? {
@@ -321,6 +478,21 @@ struct SquareEvidence {
     /// The label with the lowest cost on a square.
     func bestLabel(_ square: Int) -> Int {
         (0..<SquareLabel.count).min { costs[square * SquareLabel.count + $0] < costs[square * SquareLabel.count + $1] }!
+    }
+
+    func cost(_ square: Int, _ label: Int) -> Float {
+        costs[square * SquareLabel.count + label]
+    }
+
+    /// Whether a square's best label is clear: within the absolute tolerance, and every
+    /// other label more than the relative tolerance behind it.
+    func isClear(_ square: Int, _ settings: MoveTracker.Settings) -> Bool {
+        let best = bestLabel(square)
+        let cost = cost(square, best)
+        guard cost <= settings.absoluteTolerance else { return false }
+        return (0..<SquareLabel.count).allSatisfy { label in
+            label == best || self.cost(square, label) - cost > settings.relativeTolerance
+        }
     }
 
     /// Whether every square's best label is the board's label, or close to it,

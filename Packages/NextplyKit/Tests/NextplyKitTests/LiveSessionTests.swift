@@ -98,6 +98,63 @@ struct LiveSessionTests {
         session.captureStopped()
     }
 
+    /// Moves missed between two still boards: the session continues from the board, says so, suggests a
+    /// move for that position, and saves the frames as an incident that replays the same way.
+    @Test func continuesFromTheBoardAndSavesTheIncident() async throws {
+        let page = try await TestBoardPage(flipped: false, dark: true, moves: TestBoardTests.yimingsGame)
+        let engine = ScriptedEngine()
+        let session = LiveSession(engine: engine, lineCount: 3)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "NextplyIncidents-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        session.incidents = IncidentRecorder(directory: folder)
+        session.receive(try await page.image(at: 0), region: Self.region)
+        _ = try await Self.wait { session.tracker != nil }
+        // The position after 13... Qxe2, set by hand rather than playing 26 plies in real time.
+        let moves = try TestBoardTests.yimingsGame.prefix(26).map { try Move(string: $0.replacingOccurrences(of: "+", with: "")) }
+        let afterQxe2 = try Game.replay(initialPosition: .standard, moves: moves).position
+        #expect(session.setPosition(fen: FENSerializer().fen(from: afterQxe2)) == nil)
+        session.receive(try await page.image(at: page.plies[25].end + 600), region: Self.region)
+        _ = try await Self.wait { session.suggestedMove != nil }
+
+        // 14. Nxf6+ gxf6 15. Bxe2 b6 are not seen: the next board is four plies on.
+        session.receive(try await page.image(at: page.plies[29].end + 600), region: Self.region)
+        _ = try await Self.wait { session.notice == .continuedFromBoard }
+        let continued = try #require(session.tracker)
+        #expect(FENSerializer().fen(from: continued.start) == "r1b3k1/p1pp1p1p/1p1b1p2/8/3P4/8/PPP1BPPP/R1B3K1 w - - 0 16")
+        #expect(continued.earlier.count == 1)
+        _ = try await Self.wait { session.suggestedMove != nil }
+        #expect(session.displayedStatus == .synchronised)
+        #expect(engine.requests.last?.current == continued.position)
+        #expect(engine.requests.last?.moves == [])
+
+        // The incident, written in the background, replays to the same position.
+        let incident = try await Self.savedIncident(in: folder)
+        let names = try FileManager.default.contentsOfDirectory(atPath: incident.path(percentEncoded: false)).sorted()
+        #expect(names.contains("calibration.png") && names.contains("incident.json"))
+        #expect(names.filter { $0.hasPrefix("frame-") }.count == 2)
+        let replay = try Replay.run(incident: incident)
+        print(replay.summary)
+        #expect(replay.recoveries.map(\.fen) == ["r1b3k1/p1pp1p1p/1p1b1p2/8/3P4/8/PPP1BPPP/R1B3K1 w - - 0 16"])
+        #expect(replay.finalStatus == .synchronised)
+
+        // The next move is confirmed as usual and the notice goes.
+        session.receive(try await page.image(at: page.plies[30].end + 600), region: Self.region)
+        _ = try await Self.wait { session.tracker?.moves.count == 1 }
+        #expect(session.notice == nil)
+        session.captureStopped()
+    }
+
+    /// The one incident folder in `folder`, once its `incident.json` has been written.
+    static func savedIncident(in folder: URL) async throws -> URL {
+        var found: URL?
+        _ = try await wait {
+            let entries = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            found = entries.first { FileManager.default.fileExists(atPath: $0.appending(path: "incident.json").path(percentEncoded: false)) }
+            return found != nil
+        }
+        return found!
+    }
+
     /// Yiming, playing Black, saw an empty evaluation bar: the bar had a score only on the user's turn,
     /// once the suggestion was decided. Now it has one on both sides' turns, and keeps the previous
     /// position's while the next one is searched.

@@ -1,4 +1,5 @@
 import ChessCore
+import Foundation
 import NextplyKit
 import Observation
 
@@ -27,6 +28,8 @@ final class LiveModel {
     init(capture: ScreenCapture, engine: any ChessEngine) {
         self.capture = capture
         session = LiveSession(engine: engine, lineCount: AnalysisModel.lineCount)
+        // Board images of the last seconds, saved on this Mac when tracking goes wrong (see IncidentRecorder).
+        session.incidents = IncidentRecorder(directory: Self.incidentsFolder)
         capture.onBoard = { [weak self] image in
             guard let self else { return }
             session.receive(image, region: capture.boardRegion)
@@ -40,6 +43,9 @@ final class LiveModel {
         guard session.tracker != nil else { return .findBoard(session.calibrationFailure?.problem) }
         return .tracking
     }
+
+    /// Where incidents are saved: ~/Library/Application Support/Nextply/Incidents.
+    static let incidentsFolder = URL.applicationSupportDirectory.appending(path: "Nextply/Incidents", directoryHint: .isDirectory)
 
     /// The colour the user plays, once known.
     var player: PieceColor? { session.playerColor }
@@ -66,7 +72,7 @@ final class LiveModel {
 
     var pgn: String? {
         guard let tracker = session.tracker, let game = session.game else { return nil }
-        return ChessWords.pgn(start: tracker.start, moves: tracker.moves, status: game.status)
+        return ChessWords.pgn(tracker.segments, status: game.status)
     }
 
     var bestLine: String? {

@@ -111,6 +111,8 @@ struct BoardFeatures: Sendable {
 
     /// Per cell: the luminance (0 to 1) of the square's background.
     let backgroundLuminance: [Float]
+    /// Per cell: the square's background colour (red, green, blue, 0 to 255), or nil for a cell outside the image.
+    let backgroundColor: [SIMD3<Float>?]
 
     /// - Parameters:
     ///   - squares: where the 8×8 squares are, as fractions of the image (origin at the top left).
@@ -122,6 +124,7 @@ struct BoardFeatures: Sendable {
         var coverage: [Float] = []
         var luminance: [Float] = []
         var background: [Float] = []
+        var colors: [SIMD3<Float>?] = []
         cells.reserveCapacity(64)
         for row in 0..<8 {
             for column in 0..<8 {
@@ -130,12 +133,14 @@ struct BoardFeatures: Sendable {
                 coverage.append(cell.coverage)
                 luminance.append(cell.luminance)
                 background.append(cell.background)
+                colors.append(cell.color)
             }
         }
         self.cells = cells
         self.coverage = coverage
         self.foregroundLuminance = luminance
         self.backgroundLuminance = background
+        self.backgroundColor = colors
     }
 
     /// The `squares` part of the image scaled to `width`×`height` RGBA pixels, row 0 at the
@@ -321,7 +326,7 @@ struct BoardFeatures: Sendable {
     /// Pixels outside the image (a region cutting into the board) count as background.
     private static func cellFeatures(
         _ pixels: [UInt8], side: Int, x0: Int, y0: Int, reference: Float
-    ) -> (features: [Float], coverage: Float, luminance: Float, background: Float) {
+    ) -> (features: [Float], coverage: Float, luminance: Float, background: Float, color: SIMD3<Float>?) {
         let lo = x0 + inset, hi = x0 + cellPixels - inset - 1
         let top = y0 + inset, bottom = y0 + cellPixels - inset - 1
         func pixel(_ x: Int, _ y: Int) -> (Float, Float, Float)? {
@@ -339,7 +344,7 @@ struct BoardFeatures: Sendable {
         }
         var features = [Float](repeating: 0, count: cellLength)
         // A cell entirely outside the image shows nothing.
-        guard !reds.isEmpty else { return (features, 0, 0, reference) }
+        guard !reds.isEmpty else { return (features, 0, 0, reference, nil) }
         func median(_ values: [Float]) -> Float { values.sorted()[values.count / 2] }
         let background = (median(reds), median(greens), median(blues))
 
@@ -360,7 +365,38 @@ struct BoardFeatures: Sendable {
         }
         let windowPixels = Float((cellPixels - 2 * inset) * (cellPixels - 2 * inset))
         let backgroundLuminance = (0.299 * background.0 + 0.587 * background.1 + 0.114 * background.2) / 255
-        return (features, weightSum / windowPixels, weightSum > 0 ? luminanceSum / weightSum : 0, backgroundLuminance)
+        return (
+            features, weightSum / windowPixels, weightSum > 0 ? luminanceSum / weightSum : 0, backgroundLuminance,
+            SIMD3(background.0, background.1, background.2)
+        )
+    }
+
+    /// Colour distance (0 to 255 scale) from its square colour above which a square counts as highlighted.
+    static let highlightDistance: Float = 30
+
+    /// The cells whose background stands out from the other squares of their
+    /// colour. Duolingo fills the destination of the last move, and only that
+    /// square, yellow in the light theme and brown in the dark one. A selected
+    /// piece, drawn enlarged, also stands out: it covers its square's edges, where
+    /// the background is measured. The plain colours are the medians of the 32
+    /// light and the 32 dark cells, so this needs no calibration and follows either theme.
+    ///
+    /// In Yiming's recordings, on the frames where the tracker was synchronised,
+    /// the destination stood out by 50 to 99 and other squares by at most 15,
+    /// except a selected piece (33 to 290).
+    static func highlightedCells(_ colors: [SIMD3<Float>?]) -> [Int] {
+        var plain: [SIMD3<Float>] = []
+        for parity in 0..<2 {
+            let samples = (0..<64).filter { ($0 / 8 + $0 % 8) % 2 == parity }.compactMap { colors[$0] }
+            guard !samples.isEmpty else { return [] }
+            func median(_ channel: Int) -> Float { samples.map { $0[channel] }.sorted()[samples.count / 2] }
+            plain.append(SIMD3(median(0), median(1), median(2)))
+        }
+        return (0..<64).filter { cell in
+            guard let color = colors[cell] else { return false }
+            let difference = color - plain[(cell / 8 + cell % 8) % 2]
+            return (difference * difference).sum().squareRoot() > highlightDistance
+        }
     }
 }
 
@@ -374,10 +410,19 @@ struct BoardFeatures: Sendable {
 public struct BoardObservation: Sendable, Equatable {
     /// `costs[cell * 13 + label]`, with cell `row * 8 + column` and row 0 at the top of the screen.
     public let costs: [Float]
+    /// The cells whose square colour stands out from the other squares of the same colour (see
+    /// `BoardFeatures.highlightedCells`): normally just the last move's destination.
+    public let highlightedCells: [Int]
 
-    public init(costs: [Float]) {
+    public init(costs: [Float], highlightedCells: [Int] = []) {
         precondition(costs.count == 64 * SquareLabel.count, "an observation needs 64 × 13 costs")
         self.costs = costs
+        self.highlightedCells = highlightedCells
+    }
+
+    /// The cell of the last move's destination, when it is the only cell that stands out.
+    public var lastMoveCell: Int? {
+        highlightedCells.count == 1 ? highlightedCells[0] : nil
     }
 
     public func cost(cell: Int, label: Int) -> Float {
@@ -606,7 +651,7 @@ public struct BoardCalibration: Sendable {
                 costs[index] = min(costs[index], Self.distance(window, example) / separation)
             }
         }
-        return BoardObservation(costs: costs)
+        return BoardObservation(costs: costs, highlightedCells: BoardFeatures.highlightedCells(features.backgroundColor))
     }
 
     // MARK: Matching

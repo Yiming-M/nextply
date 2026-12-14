@@ -34,7 +34,7 @@ To remove it, run `brew uninstall --cask nextply`, or move Nextply from Applicat
 4. At the start of the game (or right after White's first move), Nextply learns the pieces, draws a green grid over the squares, and switches to its own copy of the board. The status dot turns green, with "Your move" or "Oscar's move" beside it.
 5. Nextply assumes you play the side at the bottom of the board. If you don't, open **Settings** and change "I play" from Automatic to your colour.
 6. On your turn, Nextply thinks for about a second and then shows the best move, with an arrow on its board. The move stays the same for that position, even while you have a piece selected. Play it, or anything else, on Duolingo; Nextply follows both sides.
-7. If the status says "Lost track" or "Not sure which move" for more than a moment, compare Nextply's board with Duolingo's, then in **Settings** use **Restart Game** (at the start of a game), or **Use the Board** and **Set Position** (correct the FEN first if needed).
+7. If Nextply misses some moves (both sides moved before the board was still), it rebuilds the position from the board once the board is still and reads clearly, says so under the status, and carries on; the move list shows "…" where moves were not seen. If the status says "Lost track" or "Not sure which move" for more than a moment, compare Nextply's board with Duolingo's, then in **Settings** use **Restart Game** (at the start of a game), or **Use the Board** and **Set Position** (correct the FEN first if needed).
 8. Click **Stop** (⌘.) to stop watching the window.
 
 You can copy the position, the game or the best line with the copy buttons (in the Live tab, the one for the position is in Settings) or from the Edit menu: **Copy Position (FEN)** (⇧⌘C), **Copy Game (PGN)** (⌥⌘C) and **Copy Best Line** (⌃⌘C).
@@ -42,7 +42,7 @@ You can copy the position, the game or the best line with the copy buttons (in t
 ## Privacy
 
 - Nextply sees only the window (or display) you pick in the system picker, and only as video: no audio, microphone, camera or Photos.
-- The captured frames stay in memory and are never saved.
+- The captured frames stay in memory. Only when Nextply loses track or has to rebuild the position from the board, it saves the board images of the last 10 seconds (the board region only, scaled down) with a short description of the game, in `~/Library/Application Support/Nextply/Incidents/` on your Mac, to help find out what went wrong. It keeps the last 5 such incidents, at most 50 MB, and you can delete the folder at any time.
 - It makes no network connections, has no accounts and sends no telemetry.
 
 ## Licence
@@ -83,11 +83,12 @@ swift test
 
 They include:
 
-- `MoveTrackerTests`: the tracker on synthetic observations (castling, en passant, promotions and underpromotion, the promotion picker, check, mate, stalemate, two plies between frames, animations, transient empty squares, a selected piece (also one picked up before the last moves were confirmed), ambiguity, loss, new games, resync by FEN).
-- `TestBoardTests`: end to end on `Fixtures/TestBoard/board.html`, rendered offscreen by WebKit (nothing appears on screen).
-- `LiveSessionTests`: the live pipeline and engine requests, including the time from a confirmed position to the first suggestion; and `SteadySuggestionTests`: the suggestion is decided once per position under an engine whose best move flips at every depth, and stays while a piece is selected (on frames of the second recorded game; skipped without it).
+- `MoveTrackerTests`: the tracker on synthetic observations (castling, en passant, promotions and underpromotion, the promotion picker, check, mate, stalemate, two plies between frames, animations, transient empty squares, a selected piece (also one picked up before the last moves were confirmed), ambiguity, loss, continuing from the board after missed moves (side to move, castling rights, move numbers, boards that are impossible or unclear), new games, resync by FEN).
+- `IncidentRecorderTests`: which frames an incident keeps, one incident at a time, and the clean-up of old incidents.
+- `TestBoardTests`: end to end on `Fixtures/TestBoard/board.html`, rendered offscreen by WebKit (nothing appears on screen), including Yiming's game that 1.0.1 lost after 13... Qxe2, continued from the board after three or four missed plies.
+- `LiveSessionTests`: the live pipeline and engine requests, including the time from a confirmed position to the first suggestion, and the suggestion and a saved incident after missed moves; and `SteadySuggestionTests`: the suggestion is decided once per position under an engine whose best move flips at every depth, and stays while a piece is selected (on frames of the second recorded game; skipped without it).
 - `LooseRegionTests` and `DarkThemeTests`: a loose or slightly cut board selection, and a check on Duolingo's dark-theme highlight (the parts that need a recording skip without one).
-- `ReplayTests`: replays every session in `Fixtures/Recorded/` and prints what was recognised and tracked, and replays a selected knight from the second game with the tracker two plies behind; skipped when there are no recordings. Add `-c release` for realistic timings.
+- `ReplayTests`: replays every session in `Fixtures/Recorded/` and prints what was recognised and tracked; replays a selected knight from the second game with the tracker two plies behind, and boards of the second and third games with the tracker three or more plies behind; and replays every incident copied into `Fixtures/Recorded/`. Skipped when there are no recordings. Add `-c release` for realistic timings.
 
 Engine timings (printed, not asserted) for `Docs/Feasibility.md`:
 
@@ -99,7 +100,9 @@ NEXTPLY_TIMING=1 swift test -c release --filter timing
 ### Debug-only tools
 
 - **Frame recorder**: the record button in the Live tab's toolbar. With a board region selected, Record Board Frames saves each distinct board image as a PNG into `Fixtures/Recorded/<date-time>/`, plus `session.json`, for `ReplayTests`. Git ignores that folder; recorded Duolingo art must never be committed. Release builds contain no recorder.
-- **Test page**: `open -a Safari Fixtures/TestBoard/board.html` plays a short game in a loop (add `?flip=1` for Black at the bottom, `?theme=dark` for a dark theme), to try the Live tab without Duolingo.
+- **Test page**: `open -a Safari Fixtures/TestBoard/board.html` plays a short game in a loop (add `?flip=1` for Black at the bottom, `?theme=dark` for a dark theme, `?moves=e2e4,e7e5,…` for another game), to try the Live tab without Duolingo.
+
+Every build (Release too) also saves incidents, described under Privacy. To replay one, copy its folder from `~/Library/Application Support/Nextply/Incidents/` into `Fixtures/Recorded/` and run `swift test --filter ReplayTests/replayIncident`: it learns the pieces from `calibration.png`, starts from the position in `incident.json` and feeds the `frame-…` images in order. Like recordings, incidents contain Duolingo's art and must never be committed.
 
 `Docs/Decisions.md` has the owner's decisions, `Docs/Feasibility.md` what was tested and how, and `Docs/Spec-v0.1.md` the original spec.
 

@@ -21,10 +21,12 @@ struct MoveTrackerTests {
     }
 
     /// An observation of `board`; `unclear` squares cost `cost` for every label listed and 2 for the rest.
+    /// `highlighted` squares stand out by their colour (Duolingo's last-move square, or a selected piece).
     private func observation(
         _ board: Board,
         orientation: BoardOrientation = .whiteAtBottom,
         unclear: [String: (labels: [Piece?], cost: Float)] = [:],
+        highlighted: [String] = [],
         noise: Float = 0
     ) -> BoardObservation {
         var generator = SplitMix(seed: 7)
@@ -48,7 +50,24 @@ struct MoveTrackerTests {
                 }
             }
         }
-        return BoardObservation(costs: costs)
+        let cells = highlighted.map { coordinate in
+            (0..<64).first { orientation.square(row: $0 / 8, column: $0 % 8).coordinate == coordinate }!
+        }
+        return BoardObservation(costs: costs, highlightedCells: cells)
+    }
+
+    /// Shows `observation` and again once it has settled; returns what the second look changed.
+    @discardableResult
+    private func show(_ observation: BoardObservation, to tracker: inout MoveTracker, at time: inout Double) -> MoveTracker.Change {
+        tracker.observe(observation, at: .seconds(time))
+        time += 0.5
+        defer { time += 0.5 }
+        return tracker.observe(observation, at: .seconds(time))
+    }
+
+    /// The tracked game as the Live tab lists it: the earlier segments, then the current one, with "…" at each gap.
+    private func history(_ tracker: MoveTracker) -> String {
+        tracker.segments.map { AnalysisText.line($0.moves, from: $0.start) }.joined(separator: " … ")
     }
 
     /// Shows the board after `moves` from the tracker's position, once and again after it has settled.
@@ -241,8 +260,9 @@ struct MoveTrackerTests {
         #expect(tracker.status == .synchronised)
         #expect(tracker.observe(selected, at: .seconds(1.5)) == .none)
         #expect(tracker.status == .synchronised)
-        // Only one square, and only a piece of the side to move.
-        let twoSquares = observation(Position.standard.board, unclear: ["d1": (queenAsKing, 0.3), "e1": ([nil], 0.3)])
+        // Only one square, and only a piece of the side to move. (Read this poorly, the board is not
+        // continued from either; see `continuesFromTheBoardAfterMissedMoves`.)
+        let twoSquares = observation(Position.standard.board, unclear: ["d1": (queenAsKing, 1.2), "e1": ([nil], 1.2)])
         tracker.observe(twoSquares, at: .seconds(2))
         tracker.observe(twoSquares, at: .seconds(2.5))
         #expect(tracker.status == .lost)
@@ -282,11 +302,11 @@ struct MoveTrackerTests {
     }
 
     @Test func aSquareTheMovesChangeIsNeverTheSelectedPiece() throws {
-        // The board after 1. e4 e5, but e4 reads as empty. White is to move, yet the pawn on e4 is not excused
-        // as a selected piece: the moves put it there, so it must be seen (excused, 1. e3 e5 would fit too).
+        // The board after 1. e4 e5, but e4 reads poorly as empty. White is to move, yet the pawn on e4 is not
+        // excused as a selected piece: the moves put it there, so it must be seen (excused, 1. e3 e5 would fit too).
         var tracker = MoveTracker(orientation: .whiteAtBottom)
         tracker.observe(observation(Position.standard.board), at: .seconds(0))
-        let shown = observation(try board(.standard, after: ["e2e4", "e7e5"]), unclear: ["e4": ([nil], 0.3)])
+        let shown = observation(try board(.standard, after: ["e2e4", "e7e5"]), unclear: ["e4": ([nil], 1.2)])
         tracker.observe(shown, at: .seconds(1))
         #expect(tracker.observe(shown, at: .seconds(1.5)) == .none)
         #expect(tracker.status == .lost)
@@ -312,24 +332,143 @@ struct MoveTrackerTests {
         #expect(tracker.moves.isEmpty)
     }
 
-    @Test func threePliesAtOnceAreLostNotGuessed() throws {
+    @Test func threePliesAtOnceContinueFromTheBoard() throws {
         var tracker = MoveTracker(orientation: .whiteAtBottom)
         var time = 0.0
         try play(["e2e4"], on: &tracker, at: &time)
-        try play(["e7e5", "g1f3", "b8c6"], on: &tracker, at: &time)
-        guard case .lost = tracker.status else {
-            Issue.record("expected lost, got \(tracker.status)")
-            return
-        }
-        #expect(san(tracker) == "1. e4")
-        // The user sets the position; tracking continues from there as a new start.
-        let fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+        // 1... e5 2. Nf3 Nc6 between two still boards: no move or pair of moves explains the board, so
+        // the tracker continues from the board itself. Duolingo highlights c6, so Black moved last.
+        let shown = observation(try board(tracker.position, after: ["e7e5", "g1f3", "b8c6"]), highlighted: ["c6"])
+        #expect(show(shown, to: &tracker, at: &time) == .recovered)
+        #expect(tracker.status == .synchronised)
+        #expect(tracker.earlier == [MoveTracker.Segment(start: .standard, moves: try moves(["e2e4"]))])
+        // Castling rights stay (kings and rooks at home), no en passant, and the fewest plies give move 3.
+        #expect(FENSerializer().fen(from: tracker.start) == "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3")
+        #expect(tracker.moves.isEmpty)
+        try play(["f1b5"], on: &tracker, at: &time)
+        #expect(history(tracker) == "1. e4 … 3. Bb5")
+        // Setting a position starts the history again.
+        let fen = "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
         tracker.reset(to: try position(fen))
+        #expect(tracker.earlier.isEmpty)
         #expect(tracker.status == .waitingForStableFrame)
         try play([], on: &tracker, at: &time)
         #expect(tracker.status == .synchronised)
-        try play(["f1b5"], on: &tracker, at: &time)
-        #expect(san(tracker) == "3. Bb5")
+        try play(["a7a6"], on: &tracker, at: &time)
+        #expect(history(tracker) == "3... a6")
+    }
+
+    @Test func continuesFromTheBoardInYimingsGameAfter13Qxe2() throws {
+        // Nextply 1.0.1 lost this game after 13... Qxe2 and stayed lost: 14. Nxf6+ gxf6 15. Bxe2 b6 came
+        // between two still boards. Duolingo highlights b6, Oscar's last move.
+        var tracker = MoveTracker(orientation: .whiteAtBottom)
+        var time = 0.0
+        for move in [
+            "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "e1g1", "f6e4", "f1e1", "e4f6", "f3e5", "c6e5", "e1e5",
+            "f8e7", "d2d4", "e8g8", "d1e1", "e7d6", "e5e2", "f8e8", "b1c3", "e8e2", "e1e2", "d8e8", "c3d5", "e8e2",
+        ] {
+            try play([move], on: &tracker, at: &time)
+        }
+        #expect(tracker.moves.count == 26)
+        let afterB6 = observation(try board(tracker.position, after: ["d5f6", "g7f6", "b5e2", "b7b6"]), highlighted: ["b6"])
+        #expect(show(afterB6, to: &tracker, at: &time) == .recovered)
+        #expect(tracker.status == .synchronised)
+        // White to move at move 16, as on Duolingo; both sides have castled, so no castling rights.
+        #expect(FENSerializer().fen(from: tracker.start) == "r1b3k1/p1pp1p1p/1p1b1p2/8/3P4/8/PPP1BPPP/R1B3K1 w - - 0 16")
+        #expect(tracker.earlier.count == 1 && tracker.earlier[0].moves.count == 26)
+        try play(["c1f4"], on: &tracker, at: &time)
+        try play(["c8b7"], on: &tracker, at: &time)
+        #expect(history(tracker).hasSuffix("13. Nd5 Qxe2 … 16. Bf4 Bb7"))
+        #expect(tracker.status == .synchronised)
+    }
+
+    @Test func theSideToMoveComesFromTheHighlightOrTheUsersColour() throws {
+        let start = try position("4k3/8/8/8/8/8/8/R3K3 w Q - 0 1")
+        // The rook went to a5, the black king to d7 and the white king to f2: at least three plies, so the
+        // tracker continues from the board.
+        var target = start.board
+        target["a1"] = nil
+        target["a5"] = Piece(kind: .rook, color: .white)
+        target["e8"] = nil
+        target["d7"] = Piece(kind: .king, color: .black)
+        target["e1"] = nil
+        target["f2"] = Piece(kind: .king, color: .white)
+        func continued(highlighted: [String], userColor: PieceColor? = nil) -> Position? {
+            var tracker = MoveTracker(start: start, orientation: .whiteAtBottom)
+            tracker.userColor = userColor
+            var time = 0.0
+            guard show(observation(target, highlighted: highlighted), to: &tracker, at: &time) == .recovered else { return nil }
+            return tracker.start
+        }
+        // The highlighted square holds a white piece, so White moved last.
+        #expect(continued(highlighted: ["f2"])?.state.turn == .black)
+        #expect(continued(highlighted: ["d7"])?.state.turn == .white)
+        // No single highlight (or an empty one): the user's turn, by default the colour at the bottom.
+        #expect(continued(highlighted: [])?.state.turn == .white)
+        #expect(continued(highlighted: ["h8"])?.state.turn == .white)
+        #expect(continued(highlighted: [], userColor: .black)?.state.turn == .black)
+        // Two squares stand out (the last move and a selected piece): not continued from.
+        #expect(continued(highlighted: ["d7", "a5"]) == nil)
+        // The rook on a8 checks the king on d8: Black must be to move, whatever the user's colour, and a
+        // highlight saying Black moved last makes the board impossible.
+        target["a5"] = nil
+        target["a8"] = Piece(kind: .rook, color: .white)
+        target["d7"] = nil
+        target["d8"] = Piece(kind: .king, color: .black)
+        #expect(continued(highlighted: [])?.state.turn == .black)
+        #expect(continued(highlighted: ["d8"]) == nil)
+    }
+
+    @Test func castlingRightsOnlyWithKingAndRookAtHome() throws {
+        let start = try position("r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w Kq - 0 1")
+        var target = start.board
+        // White's king's rook went to g1, White's queen's rook and Black's rooks stayed, and pawns moved.
+        target["h1"] = nil
+        target["g1"] = Piece(kind: .rook, color: .white)
+        target["a2"] = nil
+        target["a4"] = Piece(kind: .pawn, color: .white)
+        target["h7"] = nil
+        target["h5"] = Piece(kind: .pawn, color: .black)
+        var tracker = MoveTracker(start: start, orientation: .whiteAtBottom)
+        var time = 0.0
+        #expect(show(observation(target, highlighted: ["a4"]), to: &tracker, at: &time) == .recovered)
+        // K is gone (the rook left h1); Q and k were already gone and do not come back; q stays.
+        #expect(FENSerializer().fen(from: tracker.start) == "r3k2r/ppppppp1/8/7p/P7/8/1PPPPPPP/R3K1R1 b q - 0 2")
+    }
+
+    @Test func anImpossibleOrUnclearBoardStaysLost() throws {
+        var tracker = MoveTracker(orientation: .whiteAtBottom)
+        var time = 0.0
+        try play(["e2e4"], on: &tracker, at: &time)
+        // Two white kings.
+        var twoKings = try board(tracker.position, after: ["e7e5", "g1f3", "b8c6"])
+        twoKings["d1"] = Piece(kind: .king, color: .white)
+        show(observation(twoKings), to: &tracker, at: &time)
+        #expect(tracker.status == .lost)
+        // A pawn on the last rank, and nine pawns.
+        var pawns = try board(tracker.position, after: ["e7e5", "g1f3", "b8c6"])
+        pawns["g8"] = Piece(kind: .pawn, color: .black)
+        show(observation(pawns), to: &tracker, at: &time)
+        #expect(tracker.status == .lost)
+        pawns["g8"] = nil
+        pawns["e4"] = nil
+        pawns["e3"] = Piece(kind: .pawn, color: .white)
+        pawns["d3"] = Piece(kind: .pawn, color: .white)
+        pawns["h3"] = Piece(kind: .pawn, color: .white)
+        show(observation(pawns), to: &tracker, at: &time)
+        #expect(tracker.status == .lost)
+        // A changed square read poorly, and an unchanged square read poorly.
+        let changed = observation(try board(tracker.position, after: ["e7e5", "g1f3", "b8c6"]), unclear: ["c6": ([Piece(kind: .knight, color: .black)], 1.2)])
+        show(changed, to: &tracker, at: &time)
+        #expect(tracker.status == .lost)
+        let unchanged = observation(try board(tracker.position, after: ["e7e5", "g1f3", "b8c6"]), unclear: ["a1": ([Piece(kind: .rook, color: .white)], 1.2)])
+        show(unchanged, to: &tracker, at: &time)
+        #expect(tracker.status == .lost)
+        #expect(history(tracker) == "1. e4")
+        // The next clear, legal board is continued from.
+        let legal = observation(try board(tracker.position, after: ["e7e5", "g1f3", "b8c6", "f1c4"]), highlighted: ["c4"])
+        #expect(show(legal, to: &tracker, at: &time) == .recovered)
+        #expect(FENSerializer().fen(from: tracker.start) == "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 3")
     }
 
     @Test func lostRecoversByItselfAndDoesNotFlickerMeanwhile() throws {

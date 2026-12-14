@@ -226,8 +226,13 @@ private struct StatusLine: View {
     }
 
     private var notice: String? {
-        if let notice = model.session.newGameNotice, !notice.isEmpty {
+        switch model.session.notice {
+        case .newGame:
             return String(localized: "New game: tracking restarted.")
+        case .continuedFromBoard:
+            return String(localized: "Missed some moves: resumed from the board.")
+        case nil:
+            break
         }
         if let squares = model.session.calibration?.squares {
             // More than a twentieth of a square outside the box on any side.
@@ -291,7 +296,7 @@ private struct StatusLine: View {
                     .orange)
         case .lost:
             return (String(localized: "Lost track"),
-                    String(localized: "The board doesn't match the last position or any legal move from it. Nextply keeps watching and picks up again by itself when it does. If it doesn't, restart or set the position in Settings."),
+                    String(localized: "The board doesn't match the last position or any legal move from it. Nextply keeps watching and resumes automatically from the board once it's still and makes sense. Otherwise, restart or set the position in Settings."),
                     .red)
         case .ended(let status):
             return (ChessWords.result(status), nil, .blue)
@@ -513,13 +518,16 @@ private struct MovesCard: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 4) {
                         if let tracker = model.session.tracker {
-                            if tracker.start != .standard {
+                            if tracker.segments[0].start != .standard {
                                 Text("Started from a position you set.").font(.caption).foregroundStyle(.secondary)
                             }
-                            if tracker.moves.isEmpty {
+                            if !tracker.earlier.isEmpty {
+                                Text("“…” marks moves Nextply didn't see.").font(.caption).foregroundStyle(.secondary)
+                            }
+                            if tracker.earlier.isEmpty && tracker.moves.isEmpty {
                                 Text("No moves yet.").foregroundStyle(.secondary)
                             } else {
-                                Text(verbatim: AnalysisText.line(tracker.moves, from: tracker.start))
+                                Text(verbatim: ChessWords.line(tracker.segments))
                                     .font(.callout)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }

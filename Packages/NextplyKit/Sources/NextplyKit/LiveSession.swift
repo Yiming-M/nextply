@@ -1,7 +1,9 @@
 import ChessCore
 import ChessUCI
 import CoreGraphics
+import Foundation
 import Observation
+import os
 
 /// Live tracking of one game from board images: calibration from the starting
 /// position, recognition and the move tracker, and engine analysis of the
@@ -36,8 +38,17 @@ public final class LiveSession {
     public private(set) var tracker: MoveTracker?
     /// Why the latest board image could not be read.
     public private(set) var imageError: BoardImageError?
-    /// Set when the tracker restarted on seeing a new game's starting position.
-    public private(set) var newGameNotice: String?
+    /// Why tracking restarted, until the next move is confirmed.
+    public enum TrackingNotice: Sendable, Equatable {
+        /// A new game's starting position was seen, so tracking restarted from it.
+        case newGame
+        /// Some moves were missed, so tracking continued from the board as seen.
+        case continuedFromBoard
+    }
+
+    public private(set) var notice: TrackingNotice?
+    /// Saves the last frames when tracking is lost or continues from the board; nil saves nothing.
+    public var incidents: IncidentRecorder?
 
     /// The orientation used for calibration: detected from the starting position, or set by the user.
     public var orientationChoice = OrientationChoice.automatic {
@@ -76,6 +87,7 @@ public final class LiveSession {
 
     private var pending: Work?
     private var working = false
+    private let log = Logger(subsystem: "io.github.yiming-m.nextply", category: "tracking")
     private var latestObservation: BoardObservation?
     private var settle: Task<Void, Never>?
     /// The board region the calibration was learned in; a different region needs a new calibration.
@@ -176,6 +188,7 @@ public final class LiveSession {
         pending = nil
         settle?.cancel()
         settle = nil
+        incidents?.clearFrames()
         stopSearch()
     }
 
@@ -195,14 +208,20 @@ public final class LiveSession {
         pending = nil
         working = true
         let calibration = self.calibration
-        let tracker = self.tracker
+        let userColor = playerColorChoice
+        let tracker = self.tracker.map { tracker in
+            var tracker = tracker
+            tracker.userColor = userColor
+            return tracker
+        }
+        let recording = incidents != nil
         let latest = latestObservation
         let generation = self.generation
         let forced: BoardOrientation? = if case .fixed(let orientation) = orientationChoice { orientation } else { nil }
         Task {
             // Recognition and the move search take milliseconds to tens of milliseconds: keep them off the main actor.
             let outcome = await Task.detached(priority: .userInitiated) {
-                Self.process(work, calibration: calibration, tracker: tracker, latest: latest, forced: forced)
+                Self.process(work, calibration: calibration, tracker: tracker, latest: latest, forced: forced, recording: recording)
             }.value
             if generation == self.generation {
                 apply(outcome)
@@ -214,7 +233,8 @@ public final class LiveSession {
     private enum Outcome: Sendable {
         case calibrated(BoardCalibration, CGImage, CGRect?)
         case notCalibrated(CalibrationProblem, String)
-        case observed(BoardObservation, MoveTracker, MoveTracker.Change)
+        /// With the frame encoded for `incidents` (when recording and the work was an image), and the time.
+        case observed(BoardObservation, MoveTracker, MoveTracker.Change, png: Data?, at: Duration)
         case unreadable(BoardImageError)
         case nothing
     }
@@ -224,10 +244,12 @@ public final class LiveSession {
         calibration: BoardCalibration?,
         tracker: MoveTracker?,
         latest: BoardObservation?,
-        forced: BoardOrientation?
+        forced: BoardOrientation?,
+        recording: Bool
     ) -> Outcome {
         let observation: BoardObservation
         let time: Duration
+        var png: Data?
         switch work {
         case .image(let image, let at, let region):
             guard let calibration else {
@@ -250,6 +272,9 @@ public final class LiveSession {
                 return .unreadable(error)
             }
             time = at
+            if recording {
+                png = IncidentRecorder.encode(image)
+            }
         case .settle(let at):
             guard calibration != nil, let latest else { return .nothing }
             observation = latest
@@ -257,7 +282,7 @@ public final class LiveSession {
         }
         guard var tracker else { return .nothing }
         let change = tracker.observe(observation, at: time)
-        return .observed(observation, tracker, change)
+        return .observed(observation, tracker, change, png: png, at: time)
     }
 
     private func apply(_ outcome: Outcome) {
@@ -268,22 +293,40 @@ public final class LiveSession {
             calibratedRegion = region
             calibrationFailure = nil
             imageError = nil
-            newGameNotice = nil
+            notice = nil
+            incidents?.calibrated(IncidentRecorder.encode(image))
             tracker = MoveTracker(orientation: found.orientation)
             updateAnalysis()
             // Interpret the calibration image itself: it may already show White's first move.
             enqueue(.image(image, ContinuousClock.now - origin, region))
         case .notCalibrated(let problem, let message):
             calibrationFailure = (problem, message)
-        case .observed(let observation, let updated, let change):
+        case .observed(let observation, let updated, let change, let png, let time):
             imageError = nil
             latestObservation = observation
+            let before = tracker
             tracker = updated
-            if change == .newGame {
-                newGameNotice = "New game seen: tracking restarted from the starting position."
+            if let png {
+                incidents?.add(png, at: time)
+            }
+            switch change {
+            case .newGame:
+                notice = .newGame
                 decidedScore = nil
-            } else if case .committed = change {
-                newGameNotice = nil
+            case .committed:
+                notice = nil
+            case .recovered:
+                notice = .continuedFromBoard
+                decidedScore = nil
+                log.notice("Continued from the board: \(FENSerializer().fen(from: updated.start), privacy: .public)")
+                if let before {
+                    incidents?.save(event: "continuedFromBoard", before: before, after: updated, at: time)
+                }
+            case .none:
+                if updated.status == .lost, let before, before.status != .lost {
+                    log.notice("Lost track after \(FENSerializer().fen(from: before.position), privacy: .public)")
+                    incidents?.save(event: "lost", before: before, after: updated, at: time)
+                }
             }
             updateAnalysis()
             scheduleSettle()
@@ -322,7 +365,8 @@ public final class LiveSession {
         calibratedRegion = nil
         latestObservation = nil
         tracker = nil
-        newGameNotice = nil
+        notice = nil
+        incidents?.calibrated(nil)
         calibrationFailure = nil
         imageError = nil
         decidedScore = nil
@@ -356,8 +400,10 @@ public final class LiveSession {
         guard tracker != nil else { return }
         generation += 1
         pending = nil
-        newGameNotice = nil
+        notice = nil
         decidedScore = nil
+        // Frames from before a position set by hand would not replay from it.
+        incidents?.clearFrames()
         tracker!.reset(to: position)
         if let latestObservation {
             // The board on screen is interpreted against the new position once it has been still.
