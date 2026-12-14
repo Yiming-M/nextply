@@ -28,6 +28,7 @@ let package = Package(
             name: "NextplyKitTests",
             dependencies: [
                 "NextplyKit",
+                .product(name: "ArasanEmbedded", package: "ArasanEmbedded"),
                 .product(name: "ChessCore", package: "SwiftChessTools"),
                 .product(name: "ChessUCI", package: "SwiftChessTools"),
             ]

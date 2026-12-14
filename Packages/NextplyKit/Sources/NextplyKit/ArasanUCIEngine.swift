@@ -28,8 +28,13 @@ public actor ArasanUCIEngine: ChessEngine {
     private var active: ActiveSearch?
     private var idleWaiters: [CheckedContinuation<Void, Never>] = []
     private let parser = UCIParser()
+    private let network: URL
 
-    public init() {}
+    /// - Parameter network: The NNUE network Arasan loads; by default the one
+    ///   bundled with ArasanEmbedded.
+    public init(network: URL = ArasanEngine.defaultNNUEURL) {
+        self.network = network
+    }
 
     public nonisolated func analyse(
         _ position: EnginePosition,
@@ -190,16 +195,22 @@ public actor ArasanUCIEngine: ChessEngine {
         session += 1
         let session = self.session
         let (lines, output) = AsyncStream<String>.makeStream()
-        let engine = ArasanEngine { line in output.yield(line) }
-        self.engine = engine
         self.output = output
         Task {
             for await line in lines {
                 self.receive(line, session: session)
             }
         }
+        var link: URL?
+        defer {
+            if let link { try? FileManager.default.removeItem(at: link) }
+        }
         do {
+            link = try Self.linkWithoutWhitespace(to: network)
+            let engine = ArasanEngine(configuration: .init(nnueURL: link ?? network)) { line in output.yield(line) }
+            self.engine = engine
             try engine.start()
+            // Arasan loads the network on `isready`, so the link is not needed after `readyok`.
             try await waitUntilReady()
         } catch {
             await shutdown(ifSession: session)
@@ -296,6 +307,17 @@ public actor ArasanUCIEngine: ChessEngine {
     }
 
     // MARK: Helpers
+
+    /// Arasan reads the `NNUE file` option only up to the first whitespace, so it
+    /// cannot open a network whose path has a space (the app in a folder such as
+    /// "My Apps"). Such a network gets a symbolic link in the temporary
+    /// directory, whose path has none; nil when the network's own path will do.
+    private static func linkWithoutWhitespace(to network: URL) throws -> URL? {
+        guard network.path.contains(where: \.isWhitespace) else { return nil }
+        let link = FileManager.default.temporaryDirectory.appending(path: "Nextply-\(UUID().uuidString).nnue")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: network)
+        return link
+    }
 
     private static func milliseconds(_ duration: Duration) -> Int64 {
         let (seconds, attoseconds) = duration.components

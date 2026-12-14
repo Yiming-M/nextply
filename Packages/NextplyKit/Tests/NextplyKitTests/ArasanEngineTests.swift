@@ -1,3 +1,4 @@
+import ArasanEmbedded
 import ChessCore
 import ChessUCI
 import Foundation
@@ -167,6 +168,28 @@ struct ArasanEngineTests {
         // The engine starts again for the next search.
         let final = try #require(try await Self.search(position, .depth(4)).last)
         #expect(final.bestMove != nil)
+    }
+
+    /// The app inside a folder such as "My Apps" has its network at a path with a space.
+    @Test func networkInAFolderWithASpaceLoads() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "Nextply \(UUID().uuidString)/My Apps", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let network = folder.appending(path: ArasanEngine.defaultNNUEURL.lastPathComponent)
+        try FileManager.default.copyItem(at: ArasanEngine.defaultNNUEURL, to: network)
+
+        // Arasan allows one engine per process, so the shared one stops while this one runs.
+        await Self.engine.shutdown()
+        let engine = ArasanUCIEngine(network: network)
+        let position = try Self.position(Position.standardStartingFEN)
+        var final: AnalysisUpdate?
+        for try await update in engine.analyse(position, limit: .depth(4), lineCount: 1) {
+            final = update
+        }
+        await engine.shutdown()
+        let best = try #require(final?.bestMove)
+        #expect(Game(position: position.current).legalMoves.contains(best))
     }
 
     /// Prints timings for Docs/Feasibility.md. Run with
