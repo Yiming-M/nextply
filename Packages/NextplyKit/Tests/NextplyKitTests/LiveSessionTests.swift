@@ -144,6 +144,40 @@ struct LiveSessionTests {
         session.captureStopped()
     }
 
+    /// The test page's 5. gxh8=Q in real time, about ten frames a second: while the promotion picker
+    /// covers the board (0.9 s), the session waits for the choice. It used to show "Lost track" and save
+    /// an incident at every promotion.
+    @Test func promotionPickerIsNotLostTrack() async throws {
+        let page = try await TestBoardPage(flipped: false)
+        let session = LiveSession(engine: ScriptedEngine(), lineCount: 3)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "NextplyIncidents-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        session.incidents = IncidentRecorder(directory: folder)
+        session.receive(try await page.image(at: 0), region: Self.region)
+        _ = try await Self.wait { session.tracker != nil }
+        // The position after 4... Be6, set by hand rather than playing eight plies in real time.
+        let moves = try page.game.prefix(8).map { try Move(string: $0) }
+        let afterBe6 = try Game.replay(initialPosition: .standard, moves: moves).position
+        #expect(session.setPosition(fen: FENSerializer().fen(from: afterBe6)) == nil)
+        session.receive(try await page.image(at: page.plies[7].end + 600), region: Self.region)
+        _ = try await Self.wait { session.displayedStatus == .synchronised }
+
+        let promotion = page.plies[8]
+        let started = ContinuousClock.now
+        var statuses: [MoveTracker.Status?] = []
+        while true {
+            let time = promotion.start + Int(started.duration(to: .now) / .milliseconds(1))
+            guard time < promotion.end + 1500 else { break }
+            session.receive(try await page.image(at: time), region: Self.region)
+            try await Task.sleep(for: .milliseconds(100))
+            statuses.append(session.displayedStatus)
+        }
+        #expect(session.tracker?.moves == [try Move(string: "g7h8q")])
+        #expect(!statuses.contains(.lost))
+        #expect(((try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []).isEmpty)
+        session.captureStopped()
+    }
+
     /// The one incident folder in `folder`, once its `incident.json` has been written.
     static func savedIncident(in folder: URL) async throws -> URL {
         var found: URL?

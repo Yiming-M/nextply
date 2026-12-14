@@ -174,16 +174,25 @@ struct MoveTrackerTests {
         ])
         for time in stride(from: 1.0, through: 4.0, by: 0.1) {
             #expect(tracker.observe(picker, at: .seconds(time)) == .none)
-        }
-        guard case .lost = tracker.status else {
-            Issue.record("expected lost while the picker is up, got \(tracker.status)")
-            return
+            // Waiting for the choice, not lost: the app would show "Lost track" and save an incident.
+            #expect(tracker.status == .waitingForStableFrame)
         }
         #expect(tracker.moves.isEmpty)
         var time = 5.0
         try play(["a7a8n"], on: &tracker, at: &time)
         #expect(san(tracker) == "1. a8=N")
         #expect(tracker.status == .synchronised)
+    }
+
+    @Test func promotedPieceThatReadsPoorlyIsNotTakenForAPicker() throws {
+        var tracker = MoveTracker(start: try position("4k3/P6p/8/8/8/8/7P/4K3 w - - 0 1"), orientation: .whiteAtBottom)
+        tracker.observe(observation(tracker.position.board), at: .seconds(0))
+        let promoted = observation(try board(tracker.position, after: ["a7a8q"]), unclear: [
+            "a8": ([Piece(kind: .queen, color: .white)], 1.2),
+        ])
+        tracker.observe(promoted, at: .seconds(1))
+        tracker.observe(promoted, at: .seconds(2))
+        #expect(tracker.status == .lost)
     }
 
     @Test func checkMateAndStalemate() throws {

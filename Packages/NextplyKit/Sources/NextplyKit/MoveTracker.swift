@@ -29,7 +29,7 @@ public struct MoveTracker: Sendable {
     public enum Status: Sendable, Equatable {
         /// The board shows the confirmed position (possibly with one of the side to move's pieces selected).
         case synchronised
-        /// The board is changing, or has not been still long enough to interpret.
+        /// The board is changing, has not been still long enough to interpret, or shows a promotion being chosen.
         case waitingForStableFrame
         /// The still board fits two explanations about equally well (each a sequence of moves
         /// from the confirmed position, possibly empty); nothing was committed.
@@ -168,6 +168,11 @@ public struct MoveTracker: Sendable {
         case .noFit:
             break
         }
+        // A promotion is being chosen: the move is committed once the picker has gone.
+        if Self.showsPromotionPicker(evidence, from: position, settings: settings) {
+            status = .waitingForStableFrame
+            return .none
+        }
         // A new game: the starting position, possibly a move or two in, in either orientation.
         for candidate in [orientation, orientation.flipped] {
             let fresh = SquareEvidence(observation, orientation: candidate)
@@ -256,6 +261,36 @@ public struct MoveTracker: Sendable {
             ignored.insert(king)
         }
         return evidence.score(board, settings, ignoring: ignored)
+    }
+
+    /// Whether the board shows a promotion whose piece is being chosen: a pawn has
+    /// reached the last rank (as the only ply from `position`, or the second of two),
+    /// and a picker covers the next three squares of the promotion file towards the
+    /// promoting side, and possibly the promotion square too (on the test page it
+    /// covers all four). Every other square must fit the board after the promotion,
+    /// and one of those three must not (the picker), so that a promoted piece that
+    /// reads poorly is not taken for a picker.
+    private static func showsPromotionPicker(_ evidence: SquareEvidence, from position: Position, settings: Settings) -> Bool {
+        let game = Game(position: position)
+        var games = [game]
+        for move in game.legalMoves {
+            let child = game.copy()
+            child.apply(move: move)
+            games.append(child)
+        }
+        for before in games {
+            for move in before.legalMoves where move.promotion == .queen {
+                let after = before.copy()
+                after.apply(move: move)
+                let towards = move.to.rank == 7 ? -1 : 1
+                let picker = (1...3).map { Square(file: move.to.file, rank: move.to.rank + towards * $0).boardIndex }
+                let misfits = evidence.score(after.position.board, settings).misfits
+                if misfits.allSatisfy({ $0 == move.to.boardIndex || picker.contains($0) }), misfits.contains(where: picker.contains) {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     // MARK: Continuing from the board

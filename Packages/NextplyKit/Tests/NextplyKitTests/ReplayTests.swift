@@ -31,13 +31,16 @@ struct ReplayTests {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }()
 
-    /// A saved incident ends with the board confirmed (continued from, if moves were missed) or the game over.
+    /// A saved incident ends with the board confirmed (continued from, if moves were missed), the game over,
+    /// or a promotion being chosen: 1.0.2 saved an incident whenever a promotion picker was on screen, and
+    /// the last frame then still shows it (the replay interprets the last frame once it has settled, so it
+    /// waits only for a picker).
     @Test(.enabled(if: !incidents.isEmpty, "no incidents in Fixtures/Recorded"), arguments: incidents)
     func replayIncident(incident: URL) throws {
         let report = try Replay.run(incident: incident)
         print(report.summary)
         switch report.finalStatus {
-        case .synchronised, .ended: break
+        case .synchronised, .ended, .waitingForStableFrame: break
         default: Issue.record("final status \(report.finalStatus.map { "\($0)" } ?? "none")")
         }
     }

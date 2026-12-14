@@ -23,6 +23,8 @@ struct TestBoardTests {
         #expect(replay.calibratedAtFrame == 1)
         #expect(replay.orientation == .whiteAtBottom)
         #expect(replay.tracker?.moves.map(\.description) == page.game)
+        // Never lost, not even while the promotion picker covers the board.
+        #expect(!replay.events.contains { $0.hasSuffix("status lost") })
         #expect(replay.tracker?.status == .synchronised)
         #expect(replay.squaresWrong == 0)
         // Each ply is confirmed within a second of its animation (and the promotion picker) ending.
@@ -41,6 +43,8 @@ struct TestBoardTests {
         }
         #expect(replay.orientation == .blackAtBottom)
         #expect(replay.tracker?.moves.map(\.description) == page.game)
+        // Never lost, not even while the promotion picker covers the board.
+        #expect(!replay.events.contains { $0.hasSuffix("status lost") })
         #expect(replay.squaresWrong == 0)
     }
 
@@ -57,6 +61,8 @@ struct TestBoardTests {
         #expect(replay.calibratedAtFrame == 1)
         #expect(replay.orientation == .whiteAtBottom)
         #expect(replay.tracker?.moves.map(\.description) == page.game)
+        // Never lost, not even while the promotion picker covers the board.
+        #expect(!replay.events.contains { $0.hasSuffix("status lost") })
         #expect(replay.tracker?.status == .synchronised)
         #expect(replay.squaresWrong == 0)
     }
