@@ -177,6 +177,22 @@ public struct MoveTracker: Sendable {
     }
 
 
+    /// The score of the board after a candidate sequence of moves from the board `confirmed`.
+    ///
+    /// While the game goes on, one square that the moves leave as it was, holding a
+    /// piece of the side to move, may read as anything: the piece the player has
+    /// selected (see `SquareEvidence.shows`). The player can pick it up before the
+    /// board after the opponent's move has been still for the settle time; without
+    /// this, nothing could be confirmed until the player's move, and the board would
+    /// then be three or more plies ahead. Every square the moves change must still fit.
+    private static func score(_ game: Game, from confirmed: Board, _ evidence: SquareEvidence, _ settings: Settings) -> SquareEvidence.Score {
+        let score = score(game, evidence, settings)
+        guard score.misfits.count == 1, let square = score.misfits.first else { return score }
+        let piece = game.position.board[square]
+        guard piece?.color == game.position.state.turn, piece == confirmed[square], game.status.outcome == nil else { return score }
+        return SquareEvidence.Score(cost: score.cost, misfits: [], worst: score.worst)
+    }
+
     /// The score of the board after a candidate move. When the move ends the
     /// game, Duolingo covers the bottom row of the board with its result banner
     /// and, on checkmate, draws the mated king shattered. For such a move, the
@@ -234,14 +250,14 @@ public struct MoveTracker: Sendable {
             let child = game.copy()
             child.apply(move: move)
             children.append((move, child))
-            candidates.append(([move], score(child, evidence, settings)))
+            candidates.append(([move], score(child, from: position.board, evidence, settings)))
         }
         if !candidates.contains(where: { $0.score.fits }) {
             for (first, child) in children {
                 for second in child.legalMoves {
                     let grandchild = child.copy()
                     grandchild.apply(move: second)
-                    candidates.append(([first, second], score(grandchild, evidence, settings)))
+                    candidates.append(([first, second], score(grandchild, from: position.board, evidence, settings)))
                 }
             }
         }
@@ -312,7 +328,8 @@ struct SquareEvidence {
     ///
     /// This is the test for "nothing has changed". It ignores how well the best
     /// labels match in absolute terms, so legal-move dots or a hover effect do not
-    /// count as a change; committing a move needs `score(_:_:).fits`. The excused
+    /// count as a change; committing a move needs `score(_:_:).fits`, with the same
+    /// excuse (see `MoveTracker.score(_:from:_:_:)`). The excused
     /// square is the piece the player has selected: Duolingo draws it enlarged and
     /// lifted, and in Yiming's recordings a selected queen read as a king, a king as
     /// a queen and a knight on the back row as an empty square. A move always changes

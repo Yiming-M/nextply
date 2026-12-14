@@ -32,6 +32,21 @@ struct ReplayTests {
         default: Issue.record("final status \(report.finalStatus.map { "\($0)" } ?? "none")")
         }
     }
+
+    /// Yiming's second game, frames 140 to 157: after 3... Bb4+ Yiming has the knight on b1 selected
+    /// (drawn enlarged, read as an empty square) for 1.4 s, plays 4. Nbd2, and Oscar castles. The tracker
+    /// starts two plies earlier, after 2... e6, as if 3. c4 Bb4+ had not been confirmed before Yiming picked
+    /// up the knight. That is how Nextply 1.0.1 lost the game of 2026-12-13 after 13... Qxe2, four plies behind.
+    static let secondGame = sessions.first { $0.lastPathComponent == "2026-12-13T15-44-22" }
+
+    @Test(.enabled(if: secondGame != nil, "needs the recording 2026-12-13T15-44-22"))
+    func aSelectionBeforeTheLastTwoPliesAreConfirmed() throws {
+        let start = try FENSerializer().validatedPosition(from: "rnbqkb1r/pppp1ppp/4pn2/8/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 0 3")
+        let report = try Replay.run(Self.secondGame!, frames: 140...157, from: start)
+        print(report.summary)
+        #expect(report.moves == ["3. c4 Bb4+", "4. Nbd2", "4... O-O"])
+        #expect(report.finalStatus == .synchronised)
+    }
 }
 
 /// One replay of a recorded session, with what happened along the way.
@@ -123,6 +138,25 @@ struct Replay {
         for (index, frame) in frames.enumerated() {
             let next = index + 1 < frames.count ? frames[index + 1].milliseconds : nil
             try replay.feed(image(frame.url), number: index + 1, milliseconds: frame.milliseconds, nextMilliseconds: next)
+        }
+        return replay
+    }
+
+    /// Like `run`, but feeds only the frames numbered `numbers` (from 1), to a tracker that starts
+    /// from `start`, with the calibration learned from the session's first frame.
+    static func run(_ session: URL, frames numbers: ClosedRange<Int>, from start: Position) throws -> Replay {
+        var replay = Replay()
+        replay.name = session.lastPathComponent
+        let frames = try frames(in: session)
+        let found = try BoardCalibration(startingPosition: image(frames[0].url))
+        replay.calibration = found
+        replay.tracker = MoveTracker(start: start, orientation: found.orientation, settings: replay.settings)
+        replay.calibratedAtFrame = 1
+        replay.orientation = found.orientation
+        for number in numbers {
+            let frame = frames[number - 1]
+            let next = number < numbers.upperBound ? frames[number].milliseconds : nil
+            try replay.feed(image(frame.url), number: number, milliseconds: frame.milliseconds, nextMilliseconds: next)
         }
         return replay
     }

@@ -254,6 +254,45 @@ struct MoveTrackerTests {
         #expect(tracker.revision == 0)
     }
 
+    @Test func aPieceSelectedBeforeTheLastMovesAreConfirmed() throws {
+        // Yiming's game of 2026-12-13 with Nextply 1.0.1, which lost track after 13... Qxe2 (not recorded; this
+        // is the likeliest way): Oscar answers the capture 14. Nxf6+ before the board is still, and Yiming picks
+        // up the bishop on b5 to take back on e2 before the board after 14... gxf6 has been still for the settle time.
+        let game = Game()
+        for move in [
+            "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "e1g1", "f6e4", "f1e1", "e4f6", "f3e5", "c6e5", "e1e5",
+            "f8e7", "d2d4", "e8g8", "d1e1", "e7d6", "e5e2", "f8e8", "b1c3", "e8e2", "e1e2", "d8e8", "c3d5", "e8e2",
+        ] {
+            try game.applyLegal(move: move)
+        }
+        var tracker = MoveTracker(start: game.position, orientation: .whiteAtBottom)
+        tracker.observe(observation(game.position.board), at: .seconds(0))
+        tracker.observe(observation(game.position.board), at: .seconds(0.5))
+        #expect(tracker.status == .synchronised)
+        let bishopSelected = observation(try board(game.position, after: ["d5f6", "g7f6"]), unclear: ["b5": ([nil], 0.3)])
+        tracker.observe(bishopSelected, at: .seconds(1))
+        #expect(tracker.observe(bishopSelected, at: .seconds(1.5)) == .committed(try moves(["d5f6", "g7f6"])))
+        #expect(tracker.status == .synchronised)
+        // 15. Bxe2, and Oscar answers before that board is still.
+        let afterB6 = observation(try board(game.position, after: ["d5f6", "g7f6", "b5e2", "b7b6"]))
+        tracker.observe(afterB6, at: .seconds(2))
+        tracker.observe(afterB6, at: .seconds(2.5))
+        #expect(san(tracker) == "14. Nxf6+ gxf6 15. Bxe2 b6")
+        #expect(tracker.status == .synchronised)
+    }
+
+    @Test func aSquareTheMovesChangeIsNeverTheSelectedPiece() throws {
+        // The board after 1. e4 e5, but e4 reads as empty. White is to move, yet the pawn on e4 is not excused
+        // as a selected piece: the moves put it there, so it must be seen (excused, 1. e3 e5 would fit too).
+        var tracker = MoveTracker(orientation: .whiteAtBottom)
+        tracker.observe(observation(Position.standard.board), at: .seconds(0))
+        let shown = observation(try board(.standard, after: ["e2e4", "e7e5"]), unclear: ["e4": ([nil], 0.3)])
+        tracker.observe(shown, at: .seconds(1))
+        #expect(tracker.observe(shown, at: .seconds(1.5)) == .none)
+        #expect(tracker.status == .lost)
+        #expect(tracker.moves.isEmpty)
+    }
+
     // MARK: Ambiguity, loss and resynchronisation
 
     @Test func twoEquallyGoodExplanationsAreFlaggedNotGuessed() throws {

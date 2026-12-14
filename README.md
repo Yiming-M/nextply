@@ -83,11 +83,11 @@ swift test
 
 They include:
 
-- `MoveTrackerTests`: the tracker on synthetic observations (castling, en passant, promotions and underpromotion, the promotion picker, check, mate, stalemate, two plies between frames, animations, transient empty squares, a selected piece, ambiguity, loss, new games, resync by FEN).
+- `MoveTrackerTests`: the tracker on synthetic observations (castling, en passant, promotions and underpromotion, the promotion picker, check, mate, stalemate, two plies between frames, animations, transient empty squares, a selected piece (also one picked up before the last moves were confirmed), ambiguity, loss, new games, resync by FEN).
 - `TestBoardTests`: end to end on `Fixtures/TestBoard/board.html`, rendered offscreen by WebKit (nothing appears on screen).
 - `LiveSessionTests`: the live pipeline and engine requests, including the time from a confirmed position to the first suggestion; and `SteadySuggestionTests`: the suggestion is decided once per position under an engine whose best move flips at every depth, and stays while a piece is selected (on frames of the second recorded game; skipped without it).
 - `LooseRegionTests` and `DarkThemeTests`: a loose or slightly cut board selection, and a check on Duolingo's dark-theme highlight (the parts that need a recording skip without one).
-- `ReplayTests`: replays every session in `Fixtures/Recorded/` and prints what was recognised and tracked; skipped when there are no recordings. Add `-c release` for realistic timings.
+- `ReplayTests`: replays every session in `Fixtures/Recorded/` and prints what was recognised and tracked, and replays a selected knight from the second game with the tracker two plies behind; skipped when there are no recordings. Add `-c release` for realistic timings.
 
 Engine timings (printed, not asserted) for `Docs/Feasibility.md`:
 
